@@ -1,0 +1,79 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "PetVille: instalar as bibliotecas",
+      "type": "process",
+      "command": "${command:python.interpreterPath}",
+      "args": [
+        "-m",
+        "pip",
+        "install",
+        "-r",
+        "requirements.txt"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "PetVille: abrir o programa",
+      "type": "process",
+      "command": "${command:python.interpreterPath}",
+      "args": [
+        "main.py"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "PetVille: testes",
+      "type": "process",
+      "command": "${command:python.interpreterPath}",
+      "args": [
+        "-m",
+        "pytest"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "PetVille: recriar o banco (agenda de exemplo de hoje)",
+      "detail": "Não é preciso na primeira vez: o programa cria o banco sozinho. Use para refazer o banco com a agenda de exemplo no dia de hoje. Pergunta antes de apagar.",
+      "type": "process",
+      "command": "${command:python.interpreterPath}",
+      "args": [
+        "ferramentas/criar_banco.py"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "PetVille: prints das telas",
+      "type": "process",
+      "command": "${command:python.interpreterPath}",
+      "args": [
+        "ferramentas/capturar_telas.py"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    }
+  ]
+}

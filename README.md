@@ -1,0 +1,514 @@
+# PetVille: agenda de banho e tosa
+
+Aplicação desktop para a recepção da PetVille, um pet shop de bairro: agenda de banho e tosa por profissional, cadastro de tutores e pets, confirmação de horários e controle de faltas.
+
+Projeto da UC05 (Desenvolvimento de Aplicativo Desktop) do Curso Técnico em Análise e Desenvolvimento de Software, Senac PI. Feito com **Python**, **PySide6** (telas) e **MySQL**, desenvolvido e executado no **VS Code**.
+
+**Autores:** Claudio Rodrigues e Paulo Victor
+
+> Aplicativo desenvolvido em sala de aula, na matéria Aplicação Desktop. Todas as informações e documentos contidos neste repositório são fictícios.
+
+Este README é um **roteiro**: cada etapa mostra **o que foi feito** e **por quê**, na ordem em que o projeto foi construído. Primeiro vem o [roteiro resumido](#roteiro-resumido), numa tabela; depois, cada etapa explicada. No fim, [como continuar](#como-continuar-próxima-etapa) a próxima etapa. A documentação completa do processo está em [`docs/`](docs/README.md), e o que é cada arquivo do projeto está no [guia dos arquivos](ARQUIVOS.md).
+
+![Agenda do dia](docs/imagens/telas/02-agenda.png)
+
+---
+
+## Como rodar (VS Code + MySQL)
+
+**Precisa de:** Python 3.10 ou mais novo, **MySQL 8** instalado e com o serviço ligado, e o **VS Code**.
+
+### 1. Abrir no VS Code
+
+1. **Arquivo → Abrir Pasta** e escolha a pasta do projeto.
+2. O VS Code sugere as **extensões recomendadas** do projeto (`.vscode/extensions.json`). Instale todas:
+
+| Extensão | Para quê |
+|---|---|
+| **Python** (Microsoft) | Rodar o programa, escolher o ambiente e rodar os testes |
+| **Python Debugger** (Microsoft) | Abrir o programa com `F5` |
+| **Ruff** | Aponta erros e imports sobrando enquanto você digita |
+| **Database Client** (Weijan Chen) | Ver as tabelas e rodar consultas no MySQL sem sair do VS Code |
+
+3. **Criar o ambiente:** `Ctrl+Shift+P` → **Python: Create Environment** → **Venv** → marque `requirements.txt`. O VS Code cria a pasta `.venv`, instala as bibliotecas e passa a usar esse Python.
+
+### 2. Abrir o programa
+
+Aperte `F5` (configuração **PetVille**) ou `Ctrl+Shift+B` (tarefa **PetVille: abrir o programa**).
+
+**Na primeira vez**, o programa prepara tudo sozinho, como o App Biblioteca faz com o SQLite:
+1. Abre a janela **Conexão com o MySQL**: digite a senha do seu MySQL e clique em **Conectar**. Se errar, ele avisa e pede de novo; só grava a senha (no arquivo `.env`) quando o MySQL aceita.
+2. Pergunta se pode **criar o banco** `petville` com os dados de exemplo: clique em **Sim**.
+3. Mostra o resumo (8 funcionários, 70 clientes, 118 pets e 27 agendamentos hoje) e abre o login.
+
+Da segunda vez em diante, o programa vai direto para o login.
+
+### Recriar o banco (agenda de exemplo de hoje)
+
+A agenda de exemplo usa a **data do dia em que o banco foi criado**. Para vê-la cheia em outro dia (antes de uma apresentação, por exemplo):
+
+`Ctrl+Shift+P` → **Tasks: Run Task** → **PetVille: recriar o banco (agenda de exemplo de hoje)** → confirme com `s`.
+
+Isso **apaga** o banco e cria de novo. É opcional: o programa funciona sem esta etapa.
+
+### O arquivo `.env`
+
+Guarda a conexão com o MySQL. O programa cria este arquivo na primeira vez, a partir do modelo `.env.example`. Ele **não vai para o Git** (está no `.gitignore`), então a senha fica só no seu computador:
+
+```
+PETVILLE_DB_HOST=localhost
+PETVILLE_DB_PORTA=3306
+PETVILLE_DB_USUARIO=root
+PETVILLE_DB_SENHA=sua_senha
+PETVILLE_DB_NOME=petville
+```
+
+Para trocar a senha ou o usuário, edite o `.env` no próprio VS Code, ou apague o arquivo: o programa pede de novo ao abrir. Se a senha guardada parar de funcionar, a janela de conexão também volta sozinha.
+
+### Onde fica o banco de dados
+
+O banco é **local**: fica no MySQL deste computador, não na pasta do projeto, e **nunca vai para o Git**. Cada computador cria o seu no primeiro `F5`.
+
+No repositório ficam só os **scripts** que criam o banco (`petville/sql/esquema.sql` e `petville/sql/dados_ficticios.sql`). O `.gitignore` deixa de fora qualquer outro `.sql`, como uma cópia do banco exportada pelo Workbench, e bancos em arquivo (`.db`, `.sqlite`).
+
+### Ver as tabelas no VS Code
+
+Na extensão **Database Client** (ícone de banco de dados na barra lateral): **+** → **MySQL** → host `localhost`, porta `3306`, usuário e senha do seu MySQL → **Connect**. O banco `petville` aparece com as tabelas e as visões.
+
+### Pelo terminal do VS Code (sem as tarefas)
+
+```
+.venv\Scripts\activate
+python main.py
+```
+
+Para recriar o banco pelo terminal: `python ferramentas/criar_banco.py`.
+
+No Linux ou macOS, a ativação é `source .venv/bin/activate`.
+
+### Login de teste
+
+| Quem | E-mail | Senha |
+|---|---|---|
+| Fernanda Rocha (líder da recepção: vê a aba Funcionários) | `fernanda.rocha@example.com` | `petville123` |
+| Patrícia Gomes (atendente) | `patricia.gomes@example.com` | `petville123` |
+
+Todos os funcionários fictícios usam a mesma senha. A lista completa está em [docs/04-dados-ficticios.md](docs/04-dados-ficticios.md).
+
+### Testes
+
+Aba **Testes** do VS Code (ícone do frasco), tarefa **PetVille: testes**, ou `pytest` no terminal.
+
+Os testes de integração usam a conexão do `.env`, criam um banco separado (`petville_teste`) e não mexem no banco `petville`. Sem o MySQL ligado, eles aparecem como pulados.
+
+---
+
+## Telas
+
+| Login | Clientes |
+|---|---|
+| ![Login](docs/imagens/telas/01-login.png) | ![Clientes](docs/imagens/telas/03-clientes.png) |
+| **Novo cliente** | **Funcionários** (só o líder) |
+| ![Novo cliente](docs/imagens/telas/04-novo-cliente.png) | ![Funcionários](docs/imagens/telas/05-funcionarios.png) |
+
+Explicação de cada tela em [docs/07-telas.md](docs/07-telas.md).
+
+---
+
+## Organização dos arquivos
+
+Cada arquivo tem uma única responsabilidade. A descrição de **todos** os arquivos, um por um, está no [guia dos arquivos](ARQUIVOS.md); as camadas estão em [docs/08-arquitetura.md](docs/08-arquitetura.md).
+
+| Arquivo | Responsabilidade |
+|---|---|
+| `main.py` | Liga tudo: log, tradução, tema, banco (criado na primeira vez), login e janela principal |
+| `petville/config.py` | Conexão (lida do `.env`) e horário da agenda |
+| `petville/db.py` | Conexão com o MySQL, consultas, transação e execução dos scripts `.sql` |
+| `petville/sql/esquema.sql` | Script que cria o banco: tabelas, restrições, visões e os 3 serviços |
+| `petville/sql/dados_ficticios.sql` | Script com a equipe, 70 clientes, 118 pets e a agenda de exemplo |
+| `petville/instalacao.py` | Primeira execução: descobre o que falta (senha ou banco), grava o `.env` e cria o banco |
+| `petville/repositorio.py` | Todo o SQL do programa. Só ele conversa com as tabelas |
+| `petville/validacao.py` | Regras dos campos digitados (telefone, CPF, e-mail, datas) |
+| `petville/formatacao.py` | Como os dados aparecem na tela (telefone, CPF mascarado, idade) |
+| `petville/seguranca.py` | Resumo das senhas (PBKDF2) |
+| `petville/servicos.py` | Regras de negócio (RF e RN do MVP) |
+| `petville/erros.py` | Erros com significado: validação, regra e acesso |
+| `petville/ui/tema.py`, `estilo.qss` | Cores (tokens do Figma) e estilo das telas |
+| `petville/ui/componentes.py` | Peças reaproveitadas: campos, etiquetas, seletor, janela de formulário |
+| `petville/ui/dialogo_conexao.py` | Janela "Conexão com o MySQL", da primeira vez |
+| `petville/ui/login.py` | Tela de login |
+| `petville/ui/janela_principal.py` | Cabeçalho (abas, busca, usuário) e as páginas |
+| `petville/ui/pagina_agenda.py` | Agenda do dia, confirmações e faltas |
+| `petville/ui/pagina_clientes.py`, `dialogo_cliente.py` | Busca, ficha do cliente, cadastro de cliente e pet |
+| `petville/ui/pagina_funcionarios.py`, `dialogo_funcionario.py` | Funcionários (só o líder) |
+| `tests/` | Testes de unidade e de integração |
+| `ferramentas/criar_banco.py` | Recria o banco pelo terminal (agenda de exemplo no dia de hoje) |
+| `ferramentas/` (outros) | Prints das telas e gerador de dados fictícios |
+| `.env.example` | Modelo da conexão com o MySQL. O programa cria o `.env` a partir dele (o `.env` fica fora do Git) |
+| `.vscode/` | Tarefas, execução com `F5`, testes e extensões recomendadas |
+| `docs/` | Documentação de todo o processo |
+
+---
+
+## Roteiro resumido
+
+O caminho inteiro numa tabela, na ordem em que aconteceu. A explicação de cada etapa (o que foi feito e por quê) está logo abaixo, em **Roteiro de construção**.
+
+| Parte | Etapa | O que foi feito |
+|---|---|---|
+| Análise | 1 | Ambiente: `requirements.txt` e `.gitignore` |
+| Análise | 2 | Estudo de caso: e-mails, reunião e o que cada fala virou |
+| Análise | 3 | Requisitos do MVP revisados (RF01 a RF09, RNF, RN01 a RN06) |
+| Banco | 4 | Esquema v1: seis tabelas, histórico e nada apagado |
+| Banco | 5 | Esquema v2: líder único, tosadores e veterinário |
+| Banco | 6 | Dados fictícios: 8 funcionários, 70 clientes, 118 pets |
+| Protótipo | 7 | Avaliação das telas originais do Figma |
+| Protótipo | 8 | Telas revisadas no Figma |
+| Protótipo | 9 | Decisão pelo desktop com PySide6 e PyMySQL |
+| Banco | 10 | Esquema v3: login e agenda de exemplo |
+| Camadas | 11 | Conexão, repositório (todo o SQL) e senhas |
+| Camadas | 12 | Validação dos campos e regras de negócio |
+| Camadas | 13 | Testes de unidade e de integração |
+| Camadas | 14 | Correção: reconexão com o MySQL |
+| Telas | 15 | Tema, fontes e componentes |
+| Telas | 16 | Login |
+| Telas | 17 | Agenda do dia e janela principal |
+| Telas | 18 | Cadastro de cliente com vários pets |
+| Telas | 19 | Clientes: busca, ficha e histórico |
+| Telas | 20 | Funcionários (só o líder) |
+| Ajustes | 21 | Correção: acentos na importação |
+| Ajustes | 22 | Prints das telas |
+| Ajustes | 23 a 25 | Correções encontradas nos prints |
+| Ajustes | 26 | Documentação final, README, manual e changelog |
+| Ambiente | 27 | MySQL e VS Code, sem XAMPP: `.env`, criação do banco e tarefas |
+| Ambiente | 28 | Primeira vez: o programa pede a senha e cria o banco sozinho |
+| Ambiente | 29 | Banco de dados só local: scripts dentro do programa e cópias do banco fora do Git |
+
+---
+
+# Roteiro de construção
+
+## Parte 1 — Análise
+
+### Etapa 1 — Repositório, ambiente e `.gitignore`
+
+**O que foi feito:** repositório criado, `requirements.txt` com as versões das bibliotecas e `.gitignore`.
+
+**Por quê:** o `requirements.txt` permite instalar as mesmas versões em outra máquina. O `.gitignore` deixa fora do Git o que não é código: a `.venv`, os arquivos compilados e o `petville.log`.
+
+### Etapa 2 — Estudo de caso
+
+**O que foi feito:** os e-mails da cliente (três sprints), a transcrição da reunião e as informações de apoio foram organizados em [docs/01-estudo-de-caso.md](docs/01-estudo-de-caso.md), com uma tabela ligando cada fala ao requisito que ela gerou.
+
+**Por quê:** a transcrição não traz requisitos prontos. Ler como analista é separar o que é função do sistema, qualidade esperada, restrição, regra de negócio e risco.
+
+### Etapa 3 — Requisitos do MVP
+
+**O que foi feito:** a primeira lista da dupla foi revisada e virou o MVP: RF01 a RF09, RNF01 a RNF03, RN01 a RN06, restrições, melhorias futuras e dúvidas para a cliente ([docs/02-requisitos-mvp.md](docs/02-requisitos-mvp.md)).
+
+**Por quê:**
+- **Idade virou data de nascimento:** idade muda todo ano; a data não.
+- **CPF, e-mail, raça e nascimento opcionais:** os dados antigos estão incompletos (risco da Sprint 03).
+- **RF08 (cancelar, nunca apagar):** "não quero que qualquer pessoa apague um agendamento sem registro".
+- **RF09 (agendamentos do tutor juntos):** "quando muda um horário, às vezes esquecemos de remarcar todos".
+- **Tolerância de atraso saiu das melhorias:** é uma pergunta para a cliente, não uma função.
+
+---
+
+## Parte 2 — Banco de dados
+
+### Etapa 4 — Esquema do banco (v1)
+
+**O que foi feito:** `esquema.sql` com `cliente`, `pet`, `servico`, `funcionario`, `agendamento` e `historico_agendamento`, as visões de faltas e de histórico e os três serviços.
+
+**Por quê:**
+- **Um pet por agendamento (RN02):** cliente com 3 pets ocupa 3 horários, como no e-mail 02.
+- **Histórico em tabela própria:** cada mudança de status guarda quem fez, quando e por quê (RN04).
+- **`ON DELETE RESTRICT` em todas as chaves:** o banco recusa apagar o que tem histórico.
+- **Remarcação aponta para o horário antigo** (`id_agendamento_origem`), que fica com status `remarcado`.
+
+### Etapa 5 — Líder único, tosadores e veterinário (v2)
+
+**O que foi feito:** as funções passaram a ser atendente, tosador e veterinário. Entraram `lider`, a coluna gerada `lider_unico` (única) e um `CHECK` que exige que o líder seja atendente.
+
+**Por quê:**
+- **Sem "banhista":** o João disse que banho e tosa "disputam a mesma equipe".
+- **Líder:** o e-mail 02 diz que uma pessoa cuida da agenda. O banco garante que só existe um, mesmo que alguém grave direto no banco ([decisão 0005](docs/decisoes/0005-lider-unico-no-banco.md)).
+- **Veterinário cadastrado, fora da agenda:** foi pedido na equipe, mas o MVP só agenda banho e tosa.
+
+### Etapa 6 — Dados fictícios
+
+**O que foi feito:** `dados_ficticios.sql` com 3 atendentes (Fernanda é a líder), 4 tosadores, 1 veterinário, 70 clientes e 118 pets. Os clientes e pets saem de `ferramentas/gerar_dados_ficticios.py`.
+
+**Por quê:**
+- **Volume real:** busca, lista e agenda só são bem testadas com muitos registros.
+- **Semente fixa:** o gerador produz sempre os mesmos dados.
+- **Dados incompletos de propósito:** parte dos clientes sem CPF e parte dos pets sem raça ou nascimento, como os dados antigos da PetVille.
+- **Nada real:** CPFs só com dígitos verificadores válidos e e-mails em `example.com`.
+
+---
+
+## Parte 3 — Protótipo
+
+### Etapa 7 — Avaliação das telas do Figma
+
+**O que foi feito:** as telas originais (login e principal) foram avaliadas contra o MVP e a modelagem ([docs/05-prototipo-figma.md](docs/05-prototipo-figma.md)).
+
+**Por quê:**
+- **"Cadastre-se" saiu:** num sistema interno, quem cadastra funcionário é o líder.
+- **Busca sempre visível:** é a ação mais comum quando o cliente liga (RF01).
+- **A agenda é a tela inicial:** é a prioridade nº 1 da cliente.
+
+### Etapa 8 — Telas revisadas no Figma
+
+**O que foi feito:** login, agenda, clientes, funcionários, novo cliente e novo funcionário refeitos com variáveis de cor.
+
+**Por quê:** cada requisito ganhou um lugar na tela: colunas por tosador (RF05), horários livres (RF03), confirmações por tutor (RF09), quem mais faltou (RF04) e o histórico do cliente (RN06).
+
+### Etapa 9 — Decisão pelo desktop com PySide6
+
+**O que foi feito:** o RNF03 mudou de "web" para **desktop**. A documentação ganhou [docs/06-desktop-pyside6.md](docs/06-desktop-pyside6.md) e o [registro de decisões](docs/decisoes/README.md).
+
+**Por quê:**
+- **A UC05 pede desktop**, e um programa instalado é leve para o computador antigo da recepção (RNF01).
+- **PyMySQL no lugar do driver do Qt:** o driver QMYSQL normalmente não vem no PySide6 do `pip` ([decisão 0002](docs/decisoes/0002-pymysql.md)).
+- **Prints no lugar do Figma:** o plano gratuito do Figma chegou ao limite, e o print mostra o que o programa realmente faz.
+
+### Etapa 10 — Login e agenda de exemplo no banco (v3)
+
+**O que foi feito:** `funcionario` ganhou `email`, `senha_hash` e `sal`. Os dados fictícios ganharam senha e uma agenda de exemplo com 37 agendamentos e 75 registros de histórico.
+
+**Por quê:**
+- **Senha nunca é guardada:** só o resumo PBKDF2 e o sal ([decisão 0003](docs/decisoes/0003-senhas-pbkdf2.md)).
+- **Datas relativas a hoje (`CURDATE()`):** a agenda aparece cheia no dia da importação.
+- **Uma história nos dados:** o Leonardo Vieira tem cancelamento, remarcação, falta e atendimentos concluídos; a Daniela Batista é quem mais faltou.
+
+---
+
+## Parte 4 — Camadas do programa
+
+### Etapa 11 — Conexão, repositório e senhas
+
+**O que foi feito:** pacote `petville` com `config.py`, `erros.py`, `db.py`, `repositorio.py` e `seguranca.py`.
+
+**Por quê:**
+- **Todo o SQL num arquivo só** (`repositorio.py`): a tela não sabe SQL.
+- **SQL parametrizado (`%s`):** o valor digitado nunca é colado no comando, o que evita injeção de SQL.
+- **`transacao()`:** cliente com pets, ou status com histórico, é gravado inteiro ou não é gravado.
+- **`SELECT ... FOR UPDATE`** ao mudar status: dois atendentes não mudam o mesmo agendamento ao mesmo tempo.
+- **Conexão por variáveis de ambiente:** a senha do banco não fica no código.
+
+### Etapa 12 — Validação e regras de negócio
+
+**O que foi feito:** `validacao.py` (campos), `formatacao.py` (como os dados aparecem) e `servicos.py` (regras do MVP).
+
+**Por quê:**
+- **`ErroValidacao(campo, mensagem)`:** a tela sabe qual campo está errado e leva o cursor até ele.
+- **Horários livres (RF03)** calculados numa função pura, `horarios_livres`, fácil de testar.
+- **Confirmações agrupadas por tutor (RF09)** e **cancelar exige motivo (RF08)**.
+- **Permissões no serviço, não só na tela:** só o líder cadastra e desativa funcionários; o líder e o próprio usuário não são desativados.
+
+### Etapa 13 — Testes
+
+**O que foi feito:** testes com `pytest` para validação, formatação, senhas e regras, e testes de integração que criam o banco `petville_teste` a partir dos dois scripts. Configuração do `ruff` no `pyproject.toml`.
+
+**Por quê:** as regras do MVP são conferidas de verdade no banco: login, confirmação gravando histórico, cancelamento sem motivo recusado, CPF repetido, segundo líder recusado (pelo serviço e pelo banco). O banco de teste é recriado a cada teste, então um não interfere no outro.
+
+### Etapa 14 — Correção: reconexão sem `reconnect`
+
+**O que foi feito:** `db.manter_viva` testa a conexão com `ping()` e, se ela caiu, abre de novo.
+
+**Por quê:** os testes mostraram um aviso: o PyMySQL descontinuou `ping(reconnect=True)`. Um teste novo fecha a conexão e confere que o programa se recupera.
+
+---
+
+## Parte 5 — Telas
+
+### Etapa 15 — Tema, fontes e componentes
+
+**O que foi feito:** `tema.py` com os tokens de cor do Figma, `estilo.qss` com marcadores (`$marrom_700`), fonte Nunito junto com o programa, ícones SVG e `componentes.py` com as peças reaproveitadas.
+
+**Por quê:**
+- **O QSS não tem variáveis:** o `tema.py` troca cada marcador pelo valor do token. Mudar uma cor é mudar uma linha.
+- **Contraste testado:** um teste confere que o texto comum tem pelo menos 4,5:1 com o fundo, inclusive nas cores de status.
+- **Fonte junto com o programa:** o computador da recepção não precisa ter a Nunito instalada.
+- **`JanelaFormulario`:** todas as janelas de cadastro têm o aviso de obrigatórios, a mensagem de erro e os botões Salvar e Cancelar no mesmo lugar.
+
+### Etapa 16 — Tela de login
+
+**O que foi feito:** login por e-mail e senha, com o olho para mostrar a senha e limite de 5 tentativas.
+
+**Por quê:** sem "Cadastre-se" nem "Esqueci minha senha": quem cria e troca senhas é o líder. O funcionário desativado não entra.
+
+### Etapa 17 — Agenda do dia e janela principal
+
+**O que foi feito:** janela principal com cabeçalho e a aba **Agenda**: uma coluna por tosador, blocos esticados pela duração do serviço, horários livres, faixa do horário atual, painel "A confirmar hoje" e "Mais faltaram". O `main.py` passou a abrir a janela depois do login (o Sair volta para o login), a gravar as falhas em `petville.log` e a traduzir os botões padrão do Qt (Sim, Não, Cancelar).
+
+**Por quê:**
+- **`QTableWidget` com `setSpan`:** um banho + tosa de 90 min ocupa 3 linhas, como no papel.
+- **Status escrito no bloco**, além da cor (RN05): a informação não depende só da cor.
+- **Confirmar pelo cartão do tutor:** uma ligação confirma todos os pets (RF09).
+- **Botões da próxima etapa já no lugar** (Novo agendamento, Remarcar): mostram um aviso em vez de sumir.
+
+### Etapa 18 — Cadastro de cliente com vários pets
+
+**O que foi feito:** janela **Novo cliente** com o tutor e quantos pets forem precisos, e janela **Novo pet** para um cliente existente.
+
+**Por quê:**
+- **Tudo numa transação:** se um pet tiver erro, o tutor não fica gravado pela metade.
+- **Máscaras** no telefone, CPF e data: menos erro de digitação.
+- **O erro de um pet aponta para o pet certo** (`pet1.porte`, por exemplo).
+
+### Etapa 19 — Tela de clientes
+
+**O que foi feito:** aba **Clientes** com a lista (todos ou o resultado da busca) e a ficha: pets, faltas, agendamentos de hoje, CPF mascarado e o histórico de atendimentos. A busca do cabeçalho funciona de qualquer aba.
+
+**Por quê:**
+- **Busca por tutor, telefone ou pet (RF01)**, com o pet que bateu na linha, porque muitos tutores têm pets com o mesmo nome.
+- **CPF mascarado:** só o começo e o fim, o suficiente para conferir com o cliente.
+- **Histórico com quem fez cada mudança (RN06):** "Cancelado por Fernanda Rocha · motivo: Tutor viajou".
+
+### Etapa 20 — Tela de funcionários (só o líder)
+
+**O que foi feito:** aba **Funcionários**, que só aparece para o líder, com filtros, cadastro, desativar e reativar.
+
+**Por quê:**
+- **Desativar em vez de excluir:** a pessoa perde o acesso e o histórico continua.
+- **"Líder da recepção" só disponível para atendente e quando não há líder:** a tela segue a mesma regra do banco.
+
+---
+
+## Parte 6 — Ajustes e documentação
+
+### Etapa 21 — Correção: acentos trocados na importação
+
+**O que foi feito:** `SET NAMES utf8mb4` no começo dos dois scripts SQL.
+
+**Por quê:** importando pelo terminal, o MySQL lia o arquivo como latin1 e gravava "JoÃ£o" no lugar de "João".
+
+### Etapa 22 — Prints das telas
+
+**O que foi feito:** `ferramentas/capturar_telas.py` abre o programa sem mostrar janela, com o relógio parado às 11:20, e salva os prints em `docs/imagens/telas`. A documentação das telas está em [docs/07-telas.md](docs/07-telas.md).
+
+**Por quê:** o print mostra o que o programa realmente faz, e sai igual toda vez que é gerado.
+
+### Etapas 23 a 25 — Correções encontradas nos prints
+
+**O que foi feito:**
+- O botão "+ Livre para encaixe" passou a ocupar todo o espaço livre da coluna.
+- Ao trocar de cliente, a ficha anterior é escondida na hora, antes de o Qt apagá-la.
+- As janelas de formulário calculam a altura pela largura, e os botões de opção têm a altura dos campos (antes ficavam espremidos pela ajuda embaixo).
+
+**Por quê:** olhar os prints com calma mostrou detalhes que passavam despercebidos usando o programa.
+
+### Etapa 26 — Documentação final
+
+**O que foi feito:** modelagem de dados com o diagrama, dados fictícios, arquitetura, este roteiro, o [manual da recepção](MANUAL.md), o [changelog](CHANGELOG.md) e a licença.
+
+**Por quê:** a documentação conta o caminho inteiro, do e-mail da cliente ao programa funcionando.
+
+---
+
+## Parte 7 — Ambiente
+
+### Etapa 27 — MySQL e VS Code, sem XAMPP
+
+**O que foi feito:** o projeto passou a usar só o **MySQL instalado** e o **VS Code**.
+- A conexão vem do arquivo `.env` (modelo no `.env.example`), lido pelo `config.py`.
+- `ferramentas/criar_banco.py` cria o banco e importa os dados fictícios. Na primeira vez, pede a senha e cria o `.env`.
+- A pasta `.vscode` traz as tarefas (criar o banco, abrir o programa, testes, prints), a execução com `F5`, a aba de testes e as extensões recomendadas.
+- `db.py` ganhou `ler_script` e `executar_script`, usados pela ferramenta e pelos testes (antes, essa parte ficava só no `conftest.py`).
+
+**Por quê:**
+- **O MySQL instalado tem senha** no usuário `root` (o do XAMPP não tinha). A senha vai no `.env`, fora do código e fora do Git.
+- **Importar pelo Python, não pelo terminal do MySQL:** o script lê os arquivos em UTF-8 e não depende do `mysql` no PATH nem do PowerShell, que não aceita o `<` e pode trocar os acentos.
+- **Tudo dentro do VS Code:** criar o banco, abrir o programa, rodar os testes e ver as tabelas sem sair do editor.
+- **Conferido no MySQL 8:** os 97 testes passam no MySQL 8.0 com senha e com o modo `ONLY_FULL_GROUP_BY`, que vem ligado no MySQL e desligado no MariaDB.
+
+### Etapa 28 — O programa cria o banco sozinho na primeira vez
+
+**O que foi feito:** antes do login, o `main.py` confere o banco com o `petville/instalacao.py` e resolve o que falta:
+- **Senha do MySQL errada ou ainda não informada:** abre a janela **Conexão com o MySQL** (`dialogo_conexao.py`). Ela testa a senha no MySQL e só grava o `.env` quando ele aceita; se errar, avisa e pede de novo.
+- **Banco que não existe (ou vazio):** pergunta e cria o banco com os dados de exemplo, mostrando o resumo no fim.
+- **MySQL desligado:** explica o que conferir e fecha.
+
+A tarefa de criar o banco virou **recriar o banco**: só é usada para refazer a agenda de exemplo no dia de hoje. Pelo terminal, ela também passou a pedir a senha de novo quando o MySQL recusa (até 3 vezes).
+
+**Por quê:**
+- **Mesma experiência do App Biblioteca:** lá o SQLite cria o arquivo do banco sozinho. Com o MySQL o banco fica no servidor, então o programa precisa da senha e de criar o banco; agora ele faz isso no primeiro `F5`, sem uma etapa antes.
+- **Errar a senha não estraga nada:** a senha só é gravada depois de o MySQL aceitar.
+- **A regra fica fora da tela:** `instalacao.py` não usa Qt; a janela e a ferramenta do terminal usam as mesmas funções.
+- **Testado:** os casos de senha errada, MySQL desligado, banco inexistente e banco vazio, e a criação completa pelo próprio programa (112 testes no MySQL 8.0).
+
+### Etapa 29 — Banco de dados só local
+
+**O que foi feito:**
+- Os scripts que criam o banco saíram da pasta `banco_de_dados/` e foram para dentro do programa, em `petville/sql/`. Eles são parte do código, como o `schema.sql` do App Biblioteca.
+- O `.gitignore` ganhou uma seção para o banco: **qualquer** arquivo `.sql` fica fora do Git (cópias do banco exportadas pelo Workbench ou pela extensão do VS Code), menos os dois scripts do programa. Bancos em arquivo (`.db`, `.sqlite`) e backups (`.dump`, `.bak`) também ficam de fora.
+- Nova seção **Onde fica o banco de dados** neste README.
+
+**Por quê:**
+- **O banco é de cada computador.** Os dados ficam no MySQL local e nunca vão para o GitHub. O nome `banco_de_dados/` dava a impressão de que o banco estava no repositório.
+- **Proteção contra engano:** uma cópia do banco com dados reais exportada para a pasta do projeto não entra num commit por acidente.
+- **O primeiro `F5` continua criando tudo:** os scripts seguem junto com o programa.
+
+---
+
+## Regras do sistema (resumo)
+
+| Regra | Onde fica no código |
+|---|---|
+| RF01 Busca por tutor, telefone ou pet | `repositorio.buscar_clientes` |
+| RF02, RF06, RN01 Cadastro de cliente e pets | `validacao.cliente`, `validacao.pet`, `servicos.cadastrar_cliente` |
+| RF03 Horários livres (mínimo de 1 hora, só a partir de agora) | `servicos.horarios_livres`, `config.ENCAIXE_MINIMO` |
+| RF04 Confirmação e quem mais faltou (90 dias) | `servicos.confirmar`, `servicos.mais_faltaram` |
+| RF05 Uma coluna por tosador ativo | `servicos.montar_agenda` |
+| RF08, RN04 Cancelar com motivo, nunca apagar | `servicos.cancelar`, `repositorio.mudar_status` |
+| RF09 Agendamentos agrupados por tutor | `servicos.agrupar_por_tutor` |
+| RN05 Status com nome e cor | `formatacao.NOMES_STATUS`, `tema.STATUS` |
+| RN06 Histórico do cliente | `repositorio.historico_do_cliente`, `servicos.texto_do_registro` |
+| Líder único e atendente | banco (`lider_unico`, `CHECK`) e `servicos.cadastrar_funcionario` |
+| Só o líder mexe em funcionários | `servicos.exigir_lider` |
+| Horário da agenda: 08:00 às 18:00, linhas de 30 min | `petville/config.py` |
+
+## Como continuar (próxima etapa)
+
+O que falta, na ordem sugerida, seguindo as mesmas camadas: SQL no `repositorio.py`, regra no `servicos.py`, tela em `petville/ui`, e um teste para cada regra. Os botões já estão no lugar e hoje mostram o aviso "próxima etapa".
+
+### Etapa 30 — Cadastro de agendamento (RF03, RF07, RN03)
+
+**O que fazer:** janela **Novo agendamento**: cliente → pet → serviço → tosador → dia e hora.
+
+**Onde:**
+- `repositorio.py`: `inserir_agendamento`. Numa transação: trava os agendamentos do tosador naquele dia (`SELECT ... FOR UPDATE`), roda a consulta de choque de horário do fim do `esquema.sql`, grava o agendamento e a primeira linha do histórico (`status_anterior` nulo).
+- `servicos.py`: `agendar`. Confere pet, serviço, tosador ativo, horário entre `config.ABERTURA` e `config.FECHAMENTO` e que não está no passado. Choque de horário vira `ErroRegra`.
+- `ui/dialogo_agendamento.py` (novo), herdando de `JanelaFormulario`. Ligar em "+ Novo agendamento" (agenda e ficha do cliente) e em "+ Livre para encaixe", já com o tosador e o horário preenchidos.
+- Testes: horário livre aceito; choque recusado; horário cancelado ou com falta libera a vaga.
+
+### Etapa 31 — Remarcação em grupo (RF04, RF09)
+
+**O que fazer:** o botão **Remarcar** do cartão do tutor abre todos os pets dele juntos.
+
+**Onde:** `repositorio.remarcar`. Na mesma transação, o horário antigo vira `remarcado` (com histórico) e o novo é criado apontando para ele em `id_agendamento_origem`. O cartão já entrega a lista de agendamentos do tutor.
+
+### Etapa 32 — Falta e atendimento concluído
+
+**O que fazer:** clicar num bloco da agenda abre um menu com **Registrar falta** e **Concluir**.
+
+**Onde:** novas funções em `servicos.py` usando `repositorio.mudar_status`, como o `confirmar` e o `cancelar` já fazem (agendado ou confirmado → faltou ou concluído).
+
+### Etapa 33 — Edições e troca de líder
+
+**O que fazer:** **Editar** cliente, pet e funcionário, reaproveitando as janelas de cadastro; o líder redefine a senha de quem esqueceu.
+
+**Atenção na troca de líder:** numa transação só, primeiro tira o líder atual e depois marca o novo. Na ordem inversa, o banco recusa (só pode haver um líder).
+
+### Etapa 34 — Executável
+
+**O que fazer:** gerar o `.exe` com o PyInstaller (`--windowed`), incluindo `petville/sql/`, `estilo.qss`, `fontes/`, `icones/` e `imagens/` com `--add-data`. O `.env` fica na pasta do executável; para isso, o `config.RAIZ` precisa apontar para a pasta do `.exe` quando o programa estiver empacotado.
+
+## Licenças
+
+- Código: [MIT](LICENSE).
+- Fonte **Nunito**: SIL Open Font License ([OFL.txt](petville/ui/fontes/OFL.txt)).
+- Logo da PetVille: recortado do protótipo do Figma; trocar pelo arquivo oficial da marca quando houver.

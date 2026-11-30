@@ -1,0 +1,70 @@
+# 7. Telas do programa
+
+Prints do programa funcionando, com os dados fictícios e o relógio parado em 11:20 (ver [06-desktop-pyside6.md](06-desktop-pyside6.md)). Resolução de 1366×768, a mais comum em computadores de recepção.
+
+## Primeira vez: conexão com o MySQL
+
+![Conexão com o MySQL](imagens/telas/07-conexao.png)
+
+- Aparece só na **primeira vez** (sem o arquivo `.env`) ou se a senha guardada parar de funcionar.
+- O botão **Conectar** testa a senha no MySQL. Se estiver errada, a mensagem aparece em cima dos botões e a janela continua aberta. A senha só é gravada no `.env` quando o MySQL aceita.
+- Em seguida, se o banco `petville` ainda não existe, o programa pergunta se pode criá-lo com os dados de exemplo e mostra o resumo no fim.
+
+## Login
+
+![Login](imagens/telas/01-login.png)
+
+- Entra com **e-mail e senha**. Não existe "Cadastre-se": quem cadastra é o líder da recepção.
+- Depois de 5 tentativas erradas a janela fecha.
+- Funcionário desativado não entra.
+
+## Agenda (tela inicial)
+
+![Agenda](imagens/telas/02-agenda.png)
+
+- **Uma coluna por tosador ativo** (RF05), com o total de cada um no cabeçalho.
+- Linhas de 30 minutos, das 08:00 às 18:00. A faixa do horário atual fica em laranja.
+- Cada bloco mostra o pet, o serviço, o tutor e o **status escrito** (RN05). A cor reforça, mas não é a única informação.
+- **"+ Livre para encaixe"** onde cabe pelo menos 1 hora, só a partir de agora (RF03).
+- **A confirmar hoje:** cartões **agrupados por tutor** (RF09). Leonardo Vieira tem 3 pets: uma ligação confirma os três.
+- **Cancelar** pede o motivo e grava no histórico (RF08, RN04).
+- **Mais faltaram · últimos 90 dias** (RF04).
+
+## Clientes
+
+![Clientes](imagens/telas/03-clientes.png)
+
+- A busca do cabeçalho procura no **nome do tutor, no telefone e no nome do pet** (RF01). Aqui, a busca "Nina" achou 5 tutores; cada linha mostra o telefone e qual pet bateu, porque vários tutores têm pets com o mesmo nome.
+- Ficha do cliente: quantidade de pets, agendamentos de hoje, faltas nos últimos 90 dias, telefone, **CPF mascarado** (só o começo e o fim) e e-mail.
+- Cartões dos pets com espécie, porte, raça e idade calculada pela data de nascimento.
+- **Histórico de atendimentos** (RN06): cada linha diz quem fez a última mudança ("Cancelado por Fernanda Rocha · motivo: Tutor viajou", "Remarcado de 30/10").
+
+## Novo cliente
+
+![Novo cliente](imagens/telas/04-novo-cliente.png)
+
+- Tutor e pets na mesma janela (RF06, RN01). "+ Adicionar outro pet" abre mais um bloco.
+- Obrigatórios com `*`: nome, telefone, nome do pet, espécie e porte. CPF, e-mail, raça e nascimento são opcionais (dados antigos incompletos).
+- Telefone, CPF e data com máscara. CPF conferido pelos dígitos verificadores.
+- Se algo estiver errado, a mensagem aparece em cima dos botões e o cursor vai para o campo, mesmo que seja no segundo pet. Tudo é gravado junto: se um pet falhar, o tutor não fica gravado pela metade.
+
+## Funcionários (só o líder)
+
+![Funcionários](imagens/telas/05-funcionarios.png)
+
+- A aba só aparece para o líder da recepção.
+- Filtros por função e por situação, com a quantidade de cada um.
+- **Desativar** em vez de excluir: a pessoa perde o acesso e o histórico continua registrado.
+- O líder e o próprio usuário não têm o botão Desativar.
+
+## Novo funcionário
+
+![Novo funcionário](imagens/telas/06-novo-funcionario.png)
+
+- Nome, e-mail de acesso (não pode repetir), função e senha inicial (mínimo de 8 caracteres).
+- A ajuda abaixo da função explica o que cada uma faz no sistema.
+- "Líder da recepção" só fica disponível para atendente e quando ainda não existe líder. Aqui está desligado porque a Fernanda já é a líder.
+
+## O que ainda mostra o aviso "Próxima etapa"
+
+Alguns botões já estão no lugar certo, mas abrem um aviso de que entram na próxima etapa: **Novo agendamento** (com a checagem de choque de horário da RN03), **encaixe** pelo horário livre, **Remarcar**, **Editar** cliente, pet e funcionário, e a **troca de líder**.

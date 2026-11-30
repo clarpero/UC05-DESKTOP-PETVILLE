@@ -1,0 +1,15 @@
+[project]
+name = "petville-desktop"
+version = "1.2.1"
+description = "PetVille: agenda de banho e tosa para a recepção do pet shop (UC05 - Desktop)"
+requires-python = ">=3.10"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N"]
+# Os nomes do projeto estão em português (ErroPetVille, ErroRegra...),
+# e os métodos do Qt (showEvent, keyPressEvent) seguem o padrão do Qt.
+ignore = ["N818", "N802"]

@@ -1,0 +1,254 @@
+"""Regras de negócio do PetVille.
+
+A interface chama só este módulo. Ele valida os dados (validacao.py),
+aplica as regras do MVP e usa o repositorio.py para ler e gravar.
+"""
+
+from petville import config, formatacao, repositorio, seguranca, validacao
+from petville.db import ErroIntegridade
+from petville.erros import ErroAcesso, ErroRegra, ErroValidacao
+
+# ---------------------------------------------------------------- acesso
+
+
+def entrar(conn, email, senha):
+    """Login por e-mail e senha. Só funcionários ativos entram."""
+    email = (email or "").strip().lower()
+    if not email or not senha:
+        raise ErroAcesso("Informe o e-mail e a senha.")
+    funcionario = repositorio.funcionario_por_email(conn, email)
+    if funcionario is None or not seguranca.conferir_senha(senha, funcionario["senha_hash"], funcionario["sal"]):
+        raise ErroAcesso("E-mail ou senha incorretos.")
+    if not funcionario["ativo"]:
+        raise ErroAcesso("Seu acesso está desativado. Fale com o líder da recepção.")
+    return _sem_senha(funcionario)
+
+
+def _sem_senha(funcionario):
+    return {
+        "id_funcionario": funcionario["id_funcionario"],
+        "nome": funcionario["nome"],
+        "funcao": funcionario["funcao"],
+        "email": funcionario["email"],
+        "lider": bool(funcionario["lider"]),
+        "ativo": bool(funcionario["ativo"]),
+    }
+
+
+def exigir_lider(funcionario):
+    if not funcionario.get("lider"):
+        raise ErroAcesso("Só o líder da recepção pode fazer isso.")
+
+
+def cargo(funcionario):
+    if funcionario.get("lider"):
+        return "Atendente líder"
+    return formatacao.NOMES_FUNCAO[funcionario["funcao"]]
+
+
+# ---------------------------------------------------------------- agenda
+
+
+def proximo_horario(minuto, intervalo=config.INTERVALO):
+    """Arredonda para cima até o próximo início de linha da agenda (ex.: 11:20 -> 11:30)."""
+    return -(-minuto // intervalo) * intervalo
+
+
+def horarios_livres(ocupados, abertura, fechamento, minimo, a_partir=None):
+    """RF03: lacunas da agenda de um profissional onde cabe um encaixe.
+
+    `ocupados` é uma lista de (início, fim) em minutos. Só devolve lacunas
+    com pelo menos `minimo` minutos. Com `a_partir`, ignora o que já passou.
+    """
+    livres = []
+    cursor = abertura if a_partir is None else max(abertura, proximo_horario(a_partir))
+    for inicio, fim in sorted(ocupados):
+        if fim <= cursor:
+            continue
+        if inicio - cursor >= minimo:
+            livres.append((cursor, inicio))
+        cursor = max(cursor, fim)
+    if fechamento - cursor >= minimo:
+        livres.append((cursor, fechamento))
+    return livres
+
+
+def montar_agenda(conn, dia, agora):
+    """RF03 e RF05: a agenda do dia, uma coluna por tosador ativo."""
+    hoje = agora.date()
+    minuto_agora = agora.hour * 60 + agora.minute if dia == hoje else None
+    agendamentos = repositorio.agenda_do_dia(conn, dia)
+    colunas = []
+    for tosador in repositorio.tosadores_ativos(conn):
+        itens = []
+        for ag in agendamentos:
+            if ag["id_profissional"] != tosador["id_funcionario"]:
+                continue
+            inicio = ag["data_hora_inicio"].hour * 60 + ag["data_hora_inicio"].minute
+            itens.append({**ag, "inicio": inicio, "fim": inicio + ag["duracao_minutos"]})
+        livres = []
+        if dia >= hoje:  # dia que já passou não tem encaixe
+            livres = horarios_livres([(i["inicio"], i["fim"]) for i in itens], config.ABERTURA,
+                                     config.FECHAMENTO, config.ENCAIXE_MINIMO, minuto_agora)
+        colunas.append({"id": tosador["id_funcionario"], "nome": tosador["nome"], "agendamentos": itens,
+                        "livres": livres})
+    linha_atual = None
+    if minuto_agora is not None and config.ABERTURA <= minuto_agora < config.FECHAMENTO:
+        linha_atual = (minuto_agora - config.ABERTURA) // config.INTERVALO
+    return {
+        "colunas": colunas,
+        "total": sum(len(c["agendamentos"]) for c in colunas),
+        "livres": sum(len(c["livres"]) for c in colunas),
+        "linha_atual": linha_atual,
+    }
+
+
+def agrupar_por_tutor(agendamentos):
+    """RF09: junta os agendamentos do mesmo tutor para confirmar tudo numa ligação só."""
+    grupos = {}
+    for ag in agendamentos:
+        grupo = grupos.setdefault(ag["id_cliente"], {"id_cliente": ag["id_cliente"], "tutor": ag["tutor"],
+                                                     "telefone": ag["telefone"], "itens": []})
+        grupo["itens"].append(ag)
+    return list(grupos.values())  # o dicionário guarda a ordem de chegada (por horário)
+
+
+def confirmacoes_do_dia(conn, dia):
+    return agrupar_por_tutor(repositorio.agendamentos_a_confirmar(conn, dia))
+
+
+def confirmar(conn, ids, funcionario):
+    """RF04: só agendamentos 'agendado' podem ser confirmados."""
+    return repositorio.mudar_status(conn, ids, "confirmado", ("agendado",), funcionario["id_funcionario"])
+
+
+def cancelar(conn, ids, motivo, funcionario):
+    """RN04 e RF08: cancelar não apaga; grava quem cancelou, quando e por quê."""
+    motivo = " ".join((motivo or "").split())
+    if not motivo:
+        raise ErroValidacao("motivo", "Informe o motivo do cancelamento.")
+    alterados = repositorio.mudar_status(conn, ids, "cancelado", ("agendado", "confirmado"),
+                                         funcionario["id_funcionario"], motivo)
+    if alterados == 0:
+        raise ErroRegra("Nenhum agendamento foi cancelado: eles já foram atendidos, cancelados ou remarcados.")
+    return alterados
+
+
+def mais_faltaram(conn, dias=90, limite=3):
+    return repositorio.mais_faltaram(conn, dias, limite)
+
+
+# ---------------------------------------------------------------- clientes e pets
+
+
+def total_clientes(conn):
+    return repositorio.total_clientes(conn)
+
+
+def buscar_clientes(conn, termo):
+    linhas = repositorio.buscar_clientes(conn, (termo or "").strip())
+    for linha in linhas:
+        complemento = linha["pet_encontrado"] or formatacao.plural(linha["n_pets"], "pet", "pets")
+        linha["detalhe"] = f"{formatacao.telefone(linha['telefone'])} · {complemento}"
+    return linhas
+
+
+def texto_do_registro(linha):
+    """RN04 e RN06: frase que conta quem fez a última mudança do agendamento."""
+    por = linha.get("registro_por") or "a equipe"
+    status = linha.get("registro_status") or linha["status"]
+    if status == "cancelado":
+        motivo = linha.get("registro_motivo")
+        return f"Cancelado por {por}" + (f" · motivo: {motivo}" if motivo else "")
+    if status == "remarcado":
+        nova = linha.get("data_nova")
+        return f"Remarcado para {formatacao.dia_mes(nova)} por {por}" if nova else f"Remarcado por {por}"
+    if status == "faltou":
+        return f"Falta registrada por {por}"
+    if linha.get("data_origem"):
+        return f"Remarcado de {formatacao.dia_mes(linha['data_origem'])}"
+    if status == "confirmado":
+        return f"Confirmado por {por} em {formatacao.dia_mes(linha['registro_data'])}"
+    if status == "concluido":
+        return f"Concluído · registrado por {por}"
+    return f"Agendado por {por} em {formatacao.dia_mes(linha['registro_data'])}"
+
+
+def ficha_do_cliente(conn, id_cliente, hoje):
+    cliente = repositorio.obter_cliente(conn, id_cliente)
+    if cliente is None:
+        raise ErroRegra("Cliente não encontrado.")
+    pets = repositorio.pets_do_cliente(conn, id_cliente)
+    for pet in pets:
+        pet["texto_nascimento"] = formatacao.nascimento(pet["data_nascimento"], hoje)
+    historico = repositorio.historico_do_cliente(conn, id_cliente)
+    for linha in historico:
+        linha["registro"] = texto_do_registro(linha)
+    resumo = repositorio.resumo_do_cliente(conn, id_cliente, hoje)
+    return {
+        "cliente": cliente,
+        "pets": pets,
+        "historico": historico,
+        "agendamentos_hoje": int(resumo["agendamentos_hoje"]),
+        "faltas": int(resumo["faltas"]),
+    }
+
+
+def cadastrar_cliente(conn, dados, pets, hoje):
+    """RF06, RF02 e RN01: grava o tutor com os pets numa transação."""
+    cliente = validacao.cliente(dados)
+    if not pets:
+        raise ErroValidacao("pet0.nome", "Cadastre pelo menos um pet: todo cliente chega com o seu animal.")
+    pets_limpos = [validacao.pet(pet, hoje, prefixo=f"pet{i}.") for i, pet in enumerate(pets)]
+    try:
+        return repositorio.inserir_cliente_com_pets(conn, cliente, pets_limpos)
+    except ErroIntegridade:
+        raise ErroValidacao("cpf", "Já existe um cliente com este CPF.") from None
+
+
+def adicionar_pet(conn, id_cliente, dados, hoje):
+    return repositorio.inserir_pet(conn, id_cliente, validacao.pet(dados, hoje, prefixo="pet0."))
+
+
+# ---------------------------------------------------------------- funcionários
+
+
+def listar_funcionarios(conn):
+    return repositorio.listar_funcionarios(conn)
+
+
+def lider_atual(conn):
+    return repositorio.lider_atual(conn)
+
+
+def pode_desativar(alvo, responsavel):
+    """Quem não pode ser desativado: o líder (ficaria sem líder) e o próprio usuário."""
+    return bool(alvo["ativo"]) and not alvo["lider"] and alvo["id_funcionario"] != responsavel["id_funcionario"]
+
+
+def cadastrar_funcionario(conn, dados, responsavel):
+    exigir_lider(responsavel)
+    funcionario = validacao.funcionario(dados)
+    if funcionario["lider"] and (funcionario["funcao"] != "atendente" or repositorio.lider_atual(conn)):
+        raise ErroRegra("Só pode haver um líder, e ele precisa ser atendente.")
+    senha_hash, sal = seguranca.gerar_hash(funcionario["senha"])
+    try:
+        return repositorio.inserir_funcionario(conn, funcionario["nome"], funcionario["funcao"], funcionario["email"],
+                                               senha_hash, sal, funcionario["lider"])
+    except ErroIntegridade:
+        raise ErroValidacao("email", "Já existe um funcionário com este e-mail.") from None
+
+
+def desativar_funcionario(conn, alvo, responsavel):
+    """Ninguém é excluído: quem é desativado perde o acesso e o histórico continua."""
+    exigir_lider(responsavel)
+    if alvo["id_funcionario"] == responsavel["id_funcionario"]:
+        raise ErroRegra("Você não pode desativar o seu próprio acesso.")
+    if alvo["lider"]:
+        raise ErroRegra("O líder da recepção não pode ser desativado. Troque a liderança antes.")
+    repositorio.definir_ativo(conn, alvo["id_funcionario"], False)
+
+
+def reativar_funcionario(conn, alvo, responsavel):
+    exigir_lider(responsavel)
+    repositorio.definir_ativo(conn, alvo["id_funcionario"], True)

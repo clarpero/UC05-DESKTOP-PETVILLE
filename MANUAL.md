@@ -1,0 +1,88 @@
+# Manual da recepção: PetVille
+
+Este manual é para quem trabalha no balcão. Ele explica o uso do programa no dia a dia, sem detalhes de programação.
+
+## 1. Entrar no programa
+
+1. Confira se o **MySQL** está ligado. No Windows, ele roda como serviço e normalmente liga sozinho com o computador; se não ligar, peça ao suporte.
+2. Abra o **PetVille**.
+3. Digite o seu **e-mail** e a sua **senha** e clique em **Entrar**.
+
+**Primeira vez neste computador** (normalmente feito por quem instala o programa):
+- Aparece a janela **Conexão com o MySQL**: digite a senha do MySQL do computador e clique em **Conectar**. Se a senha estiver errada, a janela avisa e pede de novo.
+- Depois o programa pergunta se pode **criar o banco** com os dados de exemplo: clique em **Sim**. No fim, mostra quantos clientes e agendamentos foram criados e abre o login.
+
+Esqueceu a senha? Peça ao **líder da recepção**. Depois de 5 tentativas erradas o programa fecha.
+
+No alto da janela ficam as abas (**Agenda**, **Clientes** e, para o líder, **Funcionários**), a busca, o seu nome e o botão **Sair**. O Sair volta para a tela de login, para outra pessoa entrar.
+
+## 2. Ver a agenda do dia
+
+A aba **Agenda** abre sozinha. Cada coluna é um tosador; cada linha vale 30 minutos.
+
+- Use **<** e **>** para ir para o dia anterior ou o seguinte, e **Hoje** para voltar.
+- O horário de agora aparece em **laranja** na coluna das horas.
+- Cada bloco mostra o pet, o serviço, o tutor e o status: **Agendado**, **Confirmado**, **Concluído** ou **Faltou**.
+- **"+ Livre para encaixe"** mostra onde cabe pelo menos 1 hora de atendimento. Use para encaixar quem ligou ou quem perdeu o horário.
+
+## 3. Confirmar os horários do dia
+
+À direita fica **A confirmar hoje**: os agendamentos que ainda não foram confirmados, **um cartão por tutor**.
+
+1. Ligue para o telefone do cartão.
+2. Se o tutor confirmar, clique em **Confirmar**. Todos os pets do cartão são confirmados juntos.
+3. Se o tutor desistir, clique em **Cancelar** e escreva o motivo (por exemplo, "Tutor viajou").
+
+O agendamento nunca é apagado. O cancelamento fica no histórico do cliente, com o seu nome e o motivo.
+
+Abaixo dos cartões, **Mais faltaram** mostra os clientes com mais faltas nos últimos 90 dias. Vale confirmar esses com mais atenção.
+
+## 4. Achar um cliente
+
+Digite na **busca** do alto da janela: parte do **nome do tutor**, do **telefone** ou do **nome do pet**. Não precisa apertar Enter: o resultado aparece na aba **Clientes**.
+
+Clique no cliente da lista para ver a ficha:
+- telefone, CPF (só o começo e o fim aparecem) e e-mail;
+- os pets, com espécie, porte, raça e idade;
+- quantas faltas teve nos últimos 90 dias;
+- o **histórico de atendimentos**: o que foi feito, quando e por quem.
+
+Para voltar à lista completa, clique em **Limpar busca**.
+
+## 5. Cadastrar um cliente novo
+
+1. Na aba **Clientes**, clique em **+ Novo cliente**.
+2. Preencha **nome completo** e **telefone** (obrigatórios). CPF e e-mail são opcionais.
+3. Em **Pet 1**, preencha o **nome**, escolha a **espécie** (Cão ou Gato) e o **porte**. Raça e nascimento são opcionais.
+4. Tem mais de um pet? Clique em **+ Adicionar outro pet**.
+5. Clique em **Salvar cliente**.
+
+Para adicionar um pet a um cliente que já existe, abra a ficha e clique em **+ Adicionar pet**.
+
+## 6. Funcionários (só o líder da recepção)
+
+A aba **Funcionários** só aparece para o líder.
+
+- **+ Novo funcionário:** nome, e-mail de acesso, função e uma senha inicial (mínimo de 8 caracteres). Entregue a senha pessoalmente.
+- **Desativar:** a pessoa perde o acesso, mas tudo o que ela fez continua no histórico. Ninguém é excluído.
+- **Reativar:** devolve o acesso.
+- Só pode haver **um líder**, e ele precisa ser atendente. O líder e você mesmo não podem ser desativados.
+
+## 7. O que fazer em cada mensagem
+
+| Mensagem | O que fazer |
+|---|---|
+| E-mail ou senha incorretos. | Confira o e-mail e a senha (letras maiúsculas contam na senha). |
+| Seu acesso está desativado. Fale com o líder da recepção. | Peça ao líder para reativar o seu acesso. |
+| Preencha o campo ... | Preencha o campo indicado. O cursor já está nele. |
+| Telefone inválido: use DDD e número | Digite o DDD e o número, como (86) 91234-5678. |
+| CPF inválido. Confira os números ou deixe em branco | Confira o documento. Se o cliente não quiser informar, deixe em branco. |
+| Já existe um cliente com este CPF. | O cliente já está cadastrado. Procure pelo nome ou telefone na busca. |
+| Informe o motivo do cancelamento. | Escreva por que o horário foi cancelado. |
+| Nenhum agendamento foi cancelado ... | O horário já foi atendido, cancelado ou remarcado. Nada a fazer. |
+| ... entra na próxima etapa do projeto. | A função ainda não está pronta nesta versão. Use o caderno só para esse caso, por enquanto. |
+| O MySQL não respondeu em localhost:3306. | O MySQL está desligado. Ligue o serviço do MySQL (ou peça ao suporte) e abra o programa de novo. |
+| Usuário ou senha incorretos. (janela Conexão com o MySQL) | A senha do **MySQL** foi digitada errada. Digite de novo. Não é a sua senha de entrada no PetVille. |
+| O MySQL recusou o usuário ou a senha guardados. | A senha do MySQL mudou. Digite a nova na janela que abriu. |
+| O banco 'petville' ainda não existe no MySQL. Criar agora? | É a primeira vez neste computador. Clique em **Sim** para criar o banco. |
+| Aconteceu um erro inesperado. | Anote o que estava fazendo e avise o suporte. O detalhe técnico foi salvo em `petville.log`. |

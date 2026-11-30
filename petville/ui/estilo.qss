@@ -1,0 +1,323 @@
+/* PetVille: folha de estilo (Qt Style Sheets).
+   Cada marcador (cifrão seguido do nome de um token) é trocado pela cor
+   definida em tema.py. Não use cifrão em comentários. */
+
+/* ---------- base ---------- */
+QWidget {
+    font-family: "Nunito";
+    font-size: 13px;
+    color: $marrom_900;
+}
+
+QMainWindow, QDialog {
+    background-color: $creme;
+}
+
+QDialog#formulario, QDialog#dialogoLogin {
+    background-color: $superficie;
+}
+
+QLabel {
+    background: transparent;
+}
+
+QToolTip {
+    background-color: $marrom_900;
+    color: $branco;
+    border: none;
+    padding: 4px 8px;
+}
+
+/* ---------- textos ---------- */
+QLabel[papel="titulo"] { font-size: 22px; font-weight: 800; }
+QLabel[papel="titulo2"] { font-size: 18px; font-weight: 800; }
+QLabel[papel="secao"] { font-size: 16px; font-weight: 800; }
+QLabel[papel="subsecao"] { font-size: 14px; font-weight: 800; }
+QLabel[papel="rotulo"] { font-size: 14px; font-weight: 700; }
+QLabel[papel="forte"] { font-weight: 700; }
+QLabel[papel="suave"] { color: $texto_suave; font-size: 14px; }
+QLabel[papel="ajuda"] { color: $texto_suave; font-size: 12px; }
+QLabel[papel="erro"] { color: $perigo; font-size: 13px; font-weight: 700; }
+QLabel[papel="nome_usuario"] { font-size: 13px; font-weight: 700; }
+QLabel[papel="nome_lista"] { font-size: 14px; font-weight: 700; }
+QLabel[papel="info_valor"] { font-size: 14px; font-weight: 700; }
+QLabel[papel="pet_nome"] { font-size: 16px; font-weight: 800; }
+QLabel[papel="pet_tipo"] { font-size: 13px; font-weight: 600; }
+
+/* ---------- superfícies ---------- */
+#cabecalho {
+    background-color: $superficie;
+    border-bottom: 1px solid $borda;
+}
+
+#faixaLogo {
+    background-color: $amarelo;
+}
+
+QFrame[cartao="true"] {
+    background-color: $superficie;
+    border: 1px solid $borda;
+    border-radius: 12px;
+}
+
+QFrame[caixa="true"] {
+    background-color: $creme;
+    border: none;
+    border-radius: 10px;
+}
+
+QFrame[separador="true"] {
+    background-color: $borda;
+    border: none;
+    min-height: 1px;
+    max-height: 1px;
+}
+
+QFrame#aviso {
+    background-color: $amarelo_claro;
+    border: 1px solid $amarelo;
+    border-radius: 10px;
+}
+
+/* ---------- botões ---------- */
+QPushButton {
+    background-color: $superficie;
+    color: $marrom_900;
+    border: 1px solid $borda_campo;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+QPushButton:hover { background-color: $creme; }
+QPushButton:focus { border: 2px solid $marrom_700; }
+
+QPushButton[tipo="primario"] {
+    background-color: $marrom_700;
+    color: $branco;
+    border: none;
+}
+
+QPushButton[tipo="primario"]:hover { background-color: $marrom_900; }
+QPushButton[tipo="primario"]:focus { border: 2px solid $amarelo; }
+
+QPushButton[tipo="perigo"] {
+    background-color: transparent;
+    color: $perigo;
+    border: none;
+}
+
+QPushButton[tipo="perigo"]:hover { background-color: $faltou_fundo; }
+
+QPushButton[tamanho="pequeno"] {
+    padding: 5px 10px;
+    font-size: 12px;
+}
+
+QPushButton[aba="true"] {
+    background-color: transparent;
+    color: $texto_suave;
+    border: none;
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+QPushButton[aba="true"]:checked {
+    background-color: $amarelo;
+    color: $marrom_900;
+    font-weight: 800;
+}
+
+QPushButton[aba="true"]:hover:!checked { background-color: $creme; }
+
+QPushButton[opcao="true"] {
+    padding: 0px 14px;
+    min-height: 40px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+QPushButton[opcao="true"]:checked {
+    background-color: $marrom_700;
+    color: $branco;
+    border-color: $marrom_700;
+    font-weight: 700;
+}
+
+QPushButton[opcao="true"][erro="true"] { border: 2px solid $perigo; }
+
+QPushButton[icone="true"] {
+    padding: 0px;
+    min-width: 32px;
+    max-width: 32px;
+    min-height: 32px;
+    max-height: 32px;
+}
+
+QPushButton[livre="true"] {
+    background-color: $superficie;
+    color: $livre_texto;
+    border: 2px dashed $livre_borda;
+    border-radius: 4px;
+    padding: 0px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+QPushButton[livre="true"]:hover { background-color: $amarelo_claro; }
+
+/* ---------- campos ---------- */
+QLineEdit {
+    background-color: $superficie;
+    border: 1px solid $borda_campo;
+    border-radius: 8px;
+    padding: 0px 12px;
+    min-height: 40px;
+    font-size: 15px;
+    selection-background-color: $amarelo;
+    selection-color: $marrom_900;
+}
+
+QLineEdit:focus { border: 2px solid $marrom_700; }
+QLineEdit[erro="true"] { border: 2px solid $perigo; }
+
+QLineEdit#busca {
+    background-color: $creme;
+    border-radius: 18px;
+    min-height: 34px;
+    font-size: 14px;
+}
+
+QCheckBox {
+    font-size: 14px;
+    font-weight: 700;
+    spacing: 10px;
+}
+
+QCheckBox::indicator {
+    width: 18px;
+    height: 18px;
+    border: 2px solid $borda_campo;
+    border-radius: 4px;
+    background-color: $superficie;
+}
+
+QCheckBox::indicator:checked { background-color: $marrom_700; border-color: $marrom_700; }
+QCheckBox:disabled { color: $texto_suave; }
+QCheckBox::indicator:disabled { background-color: $grade; border-color: $borda; }
+
+/* ---------- tabelas e listas ---------- */
+QTableWidget {
+    background-color: $superficie;
+    border: 1px solid $borda;
+    border-radius: 8px;
+    gridline-color: $grade;
+    font-size: 13px;
+    selection-background-color: $amarelo_claro;
+    selection-color: $marrom_900;
+}
+
+QHeaderView::section {
+    background-color: $creme;
+    color: $texto_suave;
+    font-size: 12px;
+    font-weight: 700;
+    border: none;
+    border-bottom: 1px solid $borda;
+    padding: 6px 8px;
+}
+
+QTableWidget#agenda QHeaderView::section {
+    color: $marrom_900;
+    font-size: 13px;
+    font-weight: 800;
+    padding-left: 10px;
+    border-right: 1px solid $grade;
+}
+
+QTableCornerButton::section { background-color: $creme; border: none; }
+
+QListWidget {
+    background: transparent;
+    border: none;
+    outline: none;
+}
+
+QListWidget::item, QListWidget::item:selected, QListWidget::item:hover {
+    background: transparent;
+    border: none;
+}
+
+QFrame[linha_cliente="true"] {
+    background: transparent;
+    border: 2px solid transparent;
+    border-radius: 10px;
+}
+
+QFrame[linha_cliente="true"][selecionada="true"] {
+    background-color: $amarelo_claro;
+    border: 2px solid $amarelo;
+}
+
+QScrollArea { background: transparent; border: none; }
+QScrollArea > QWidget > QWidget { background: transparent; }
+
+QScrollBar:vertical {
+    background: $grade;
+    width: 8px;
+    border-radius: 4px;
+    margin: 0px;
+}
+
+QScrollBar::handle:vertical {
+    background: $borda_campo;
+    border-radius: 4px;
+    min-height: 32px;
+}
+
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0px; }
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: none; }
+
+/* ---------- etiquetas (badges) ---------- */
+QLabel[etiqueta="true"] {
+    border-radius: 9px;
+    padding: 1px 8px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+QLabel[badge="amarelo"] { background-color: $amarelo; color: $marrom_900; }
+QLabel[badge="agendado"] { background-color: $agendado_fundo; color: $agendado_texto; }
+QLabel[badge="confirmado"] { background-color: $confirmado_fundo; color: $confirmado_texto; }
+QLabel[badge="remarcado"] { background-color: $remarcado_fundo; color: $remarcado_texto; }
+QLabel[badge="faltou"] { background-color: $faltou_fundo; color: $faltou_texto; }
+QLabel[badge="cancelado"] { background-color: $cancelado_fundo; color: $cancelado_texto; }
+QLabel[badge="concluido"] { background-color: $concluido_fundo; color: $concluido_texto; }
+
+/* ---------- blocos da agenda (RN05) ---------- */
+QFrame[bloco_agenda="true"] { border: none; border-radius: 4px; }
+QFrame[bloco_agenda="true"] QLabel[papel="b1"] { font-size: 12px; font-weight: 700; }
+QFrame[bloco_agenda="true"] QLabel[papel="b2"] { font-size: 11px; }
+QFrame[bloco_agenda="true"] QLabel[papel="b3"] { font-size: 11px; font-weight: 700; }
+
+QFrame[bloco="agendado"] { background-color: $agendado_fundo; border-left: 4px solid $agendado_borda; }
+QFrame[bloco="agendado"] QLabel { color: $agendado_texto; }
+QFrame[bloco="confirmado"] { background-color: $confirmado_fundo; border-left: 4px solid $confirmado_borda; }
+QFrame[bloco="confirmado"] QLabel { color: $confirmado_texto; }
+QFrame[bloco="faltou"] { background-color: $faltou_fundo; border-left: 4px solid $faltou_borda; }
+QFrame[bloco="faltou"] QLabel { color: $faltou_texto; }
+QFrame[bloco="concluido"] { background-color: $concluido_fundo; border-left: 4px solid $concluido_borda; }
+QFrame[bloco="concluido"] QLabel { color: $concluido_texto; }
+
+/* ---------- cartões de confirmação ---------- */
+QFrame[cartao_confirmacao="true"] {
+    background-color: $superficie;
+    border: 1px solid $borda;
+    border-radius: 10px;
+}
+
+/* ---------- mensagens do Qt ---------- */
+QMessageBox, QInputDialog { background-color: $superficie; }
+QMessageBox QLabel { font-size: 13px; }

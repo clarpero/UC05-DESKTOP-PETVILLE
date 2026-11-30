@@ -1,0 +1,39 @@
+"""O estilo é gerado sem marcadores sobrando e com contraste suficiente."""
+
+import re
+
+import pytest
+
+from petville.ui import PASTA_ICONES, tema
+
+
+def test_estilo_nao_tem_marcador_sobrando():
+    qss = tema.folha_de_estilo()
+    assert not re.search(r"\$[a-z_]+", qss)
+
+
+def test_icones_usados_existem():
+    for nome in ("busca", "olho", "olho_fechado", "telefone", "seta_esquerda", "seta_direita"):
+        assert (PASTA_ICONES / f"{nome}.svg").exists(), nome
+
+
+@pytest.mark.parametrize("texto,fundo", [
+    ("marrom_900", "creme"),
+    ("texto_suave", "superficie"),
+    ("texto_suave", "creme"),
+    ("branco", "marrom_700"),
+    ("marrom_900", "amarelo"),
+    ("perigo", "superficie"),
+])
+def test_contraste_de_texto_comum(texto, fundo):
+    assert tema.contraste(tema.TOKENS[texto], tema.TOKENS[fundo]) >= 4.5
+
+
+@pytest.mark.parametrize("status", sorted(tema.STATUS))
+def test_contraste_dos_status(status):
+    cores = tema.STATUS[status]
+    assert tema.contraste(cores["texto"], cores["fundo"]) >= 4.5
+
+
+def test_borda_do_campo_aparece_no_branco():
+    assert tema.contraste(tema.TOKENS["borda_campo"], tema.TOKENS["branco"]) >= 3
