@@ -84,13 +84,14 @@ Eles **não são o banco**: o banco fica no MySQL do computador e nunca vai para
 |---|---|
 | `__init__.py` | Marca a pasta como pacote e guarda os caminhos do estilo, dos ícones, das fontes e do logo |
 | `tema.py` | **Cores do programa** (as mesmas do protótipo do Figma) e as cores de cada status. Também carrega as fontes e aplica o estilo |
-| `estilo.qss` | **Visual das telas:** botões, campos, abas, tabelas, etiquetas e blocos da agenda. Usa marcadores como `$marrom_700`, que o `tema.py` troca pelas cores |
-| `componentes.py` | **Peças reaproveitadas** em várias telas: campo com rótulo, campo de senha com o olho, botões de escolha (Cão/Gato), etiquetas, avatar, a linha da lista de clientes e a janela de formulário padrão |
+| `estilo.qss` | **Visual das telas:** botões, campos, abas, tabelas, etiquetas, menus e blocos da agenda. Usa marcadores como `$marrom_700`, que o `tema.py` troca pelas cores |
+| `componentes.py` | **Peças reaproveitadas** em várias telas: campo com rótulo, campo de senha com o olho, botões de escolha (Cão/Gato), o dia com as setas (`SeletorDia`), etiquetas, avatar, a linha da lista de clientes e a janela de formulário padrão |
 | `dialogo_conexao.py` | **Janela "Conexão com o MySQL"**, que aparece na primeira vez (ou se a senha guardada parar de funcionar). Só grava a senha quando o MySQL aceita |
 | `login.py` | **Tela de login** (e-mail e senha, até 5 tentativas) |
 | `janela_principal.py` | **Janela principal:** cabeçalho com o logo, as abas, a busca e o usuário, e a área onde cada página aparece |
-| `pagina_agenda.py` | **Aba Agenda:** uma coluna por tosador, horários livres, "A confirmar hoje" (um cartão por tutor, com uma caixa por pet: Confirmar e Cancelar valem só para os marcados) e "Mais faltaram". Os botões "+ Novo agendamento" e "+ Livre para encaixe" abrem a janela de agendamento. Clicar num bloco abre o menu com concluir, registrar falta, confirmar e cancelar |
+| `pagina_agenda.py` | **Aba Agenda:** uma coluna por tosador, horários livres, "A confirmar hoje" (um cartão por tutor, com uma caixa por pet: Confirmar e Cancelar valem só para os marcados) e "Mais faltaram". Os botões "+ Novo agendamento" e "+ Livre para encaixe" abrem a janela de agendamento. Clicar num bloco abre o menu com concluir, registrar falta, confirmar, remarcar e cancelar. O "Remarcar" (do cartão e do menu) abre a janela de remarcação |
 | `dialogo_agendamento.py` | **Janela "Novo agendamento":** busca o cliente, escolhe pet, serviço, tosador e dia, e mostra só os horários livres. Abre vazia, com o cliente (pela ficha) ou com o tosador e o horário (pelo encaixe) |
+| `dialogo_remarcacao.py` | **Janela "Remarcar":** um dia novo e, para cada pet marcado, o tosador e o horário. Os horários antigos contam como livres, e o horário escolhido para um pet some da lista do outro. Grava tudo junto ou nada |
 | `pagina_clientes.py` | **Aba Clientes:** lista com o resultado da busca e a ficha do cliente (pets, faltas e histórico). O "+ Novo agendamento" da ficha abre a janela já com o cliente |
 | `dialogo_cliente.py` | **Janelas "Novo cliente"** (tutor com um ou mais pets) e **"Novo pet"** |
 | `pagina_funcionarios.py` | **Aba Funcionários** (só o líder vê): lista com filtros, Desativar e Reativar |
@@ -111,7 +112,7 @@ Não fazem parte do programa da recepção; ajudam no desenvolvimento.
 | Arquivo | O que é |
 |---|---|
 | `criar_banco.py` | **Recria o banco** pelo terminal, rodando o `esquema.sql` e o `dados_ficticios.sql`: serve para deixar a agenda de exemplo no dia de hoje. Não é preciso na primeira vez (o programa cria sozinho). Se o MySQL recusar a senha, pede de novo; sempre pergunta antes de apagar |
-| `capturar_telas.py` | **Gera os prints** das telas em `docs/imagens/telas`, sem abrir janela e com o relógio parado às 11:20 |
+| `capturar_telas.py` | **Gera os prints** das telas em `docs/imagens/telas`, sem abrir janela e com o relógio parado às 11:20. Recrie o banco antes (`criar_banco.py --sim`), para a agenda estar como nos dados de exemplo |
 | `gerar_dados_ficticios.py` | **Gera os clientes e pets fictícios** (sempre os mesmos, por causa da semente fixa). Foi usado para montar o `dados_ficticios.sql` |
 
 ---
@@ -133,9 +134,10 @@ Rodam com o `pytest` (aba Testes do VS Code). Cada arquivo testa uma parte do pr
 | `test_instalacao.py` | A primeira execução: cada erro do MySQL vira a situação certa (senha, banco, servidor), o `.env` é gravado sem perder as outras linhas, e banco inexistente ou vazio é reconhecido |
 | `test_primeira_vez.py` | A janela de conexão (senha errada não fecha nem grava; MySQL desligado avisa) e o programa criando o banco sozinho |
 | `test_integracao.py` | **Regras no banco de verdade:** login, confirmar e cancelar com histórico, busca, cadastro de cliente, CPF repetido, líder único, desativar funcionário e o **agendamento** (horário livre aceito, choque do tosador e do pet recusado, cancelamento liberando a vaga, campos inválidos), e falta, concluído e cancelamento no horário certo |
-| `test_tela_agenda.py` | O menu do bloco da agenda: ações antes e depois do horário, falta (com a pergunta antes), concluir e cancelar um confirmado |
+| `test_tela_agenda.py` | O menu do bloco da agenda: ações antes e depois do horário, falta (com a pergunta antes), concluir, cancelar um confirmado e remarcar (a agenda vai para o dia novo) |
 | `test_tela_confirmacao.py` | O cartão "A confirmar hoje": começa com todos marcados, envia só os pets marcados, desliga os botões sem nenhum marcado, e na agenda confirma dois pets e cancela o terceiro sem mexer nos outros |
 | `test_tela_agendamento.py` | A janela "Novo agendamento": encaixe já com o tosador e o horário, agendamento completo pela janela, aviso sem cliente e sem horário livre |
+| `test_remarcacao.py` | **Remarcação** no banco e na janela: os três pets de um tutor para amanhã (antigo como remarcado, novo apontando para ele), horário antigo livre, troca de tosadores, horários novos que se cruzam, choque com outro atendimento sem mudar nenhum, horário que já começou ou já passou, e a janela tirando o horário escolhido para o outro pet |
 
 ---
 

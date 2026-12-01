@@ -54,7 +54,8 @@ def definir_ativo(conn, id_funcionario, ativo):
 # ---------------------------------------------------------------- agenda
 
 SELECT_AGENDAMENTO = (
-    "SELECT a.id_agendamento, a.data_hora_inicio, a.status, a.id_profissional, a.id_pet, "
+    "SELECT a.id_agendamento, a.data_hora_inicio, a.status, a.id_profissional, a.id_pet, a.id_servico, "
+    "a.observacao, "
     "s.nome AS servico, s.duracao_minutos, p.nome AS pet, c.id_cliente, c.nome AS tutor, c.telefone, "
     "f.nome AS profissional "
     "FROM agendamento a "
@@ -148,7 +149,7 @@ def ocupados_do_dia(conn, dia, id_profissional, id_pet=None):
     inicio, fim = limites_do_dia(dia)
     return consultar(
         conn,
-        "SELECT a.data_hora_inicio, s.duracao_minutos FROM agendamento a "
+        "SELECT a.id_agendamento, a.data_hora_inicio, s.duracao_minutos FROM agendamento a "
         "JOIN servico s ON s.id_servico = a.id_servico "
         "WHERE a.data_hora_inicio >= %s AND a.data_hora_inicio < %s AND " + _OCUPA +
         "AND (a.id_profissional = %s OR a.id_pet = %s)",
@@ -186,6 +187,64 @@ def inserir_agendamento(conn, id_pet, id_servico, id_profissional, inicio, fim, 
             (novo, id_funcionario),
         )
     return {"id": novo, "conflito": None}
+
+
+def remarcar(conn, trocas, id_funcionario, motivo=None):
+    """RF04 e RF09: troca o horário de um ou mais agendamentos numa transação só.
+
+    `trocas`: lista com id_agendamento (o antigo), id_pet, id_servico, id_profissional,
+    inicio, fim e observacao. Para cada uma, o antigo vira 'remarcado' e um novo
+    'agendado' é criado apontando para ele (id_agendamento_origem). Os horários antigos
+    não contam no choque: eles vão ser liberados. Se algo não puder ser feito, nada muda.
+    Devolve {"ids": novos ids} ou {"conflito": agendamento que atrapalha, "troca": a troca}
+    ou {"ja_mudou": True} (alguém atendeu, cancelou ou remarcou antes).
+    """
+    antigos = [t["id_agendamento"] for t in trocas]
+    marcadores = ", ".join(["%s"] * len(antigos))
+    with transacao(conn) as cur:
+        # trava na mesma ordem do inserir_agendamento (tosador, depois pet), para não haver espera cruzada
+        for id_profissional in sorted({t["id_profissional"] for t in trocas}):
+            cur.execute("SELECT id_funcionario FROM funcionario WHERE id_funcionario = %s FOR UPDATE",
+                        (id_profissional,))
+        for id_pet in sorted({t["id_pet"] for t in trocas}):
+            cur.execute("SELECT id_pet FROM pet WHERE id_pet = %s FOR UPDATE", (id_pet,))
+        cur.execute(f"SELECT id_agendamento, status FROM agendamento WHERE id_agendamento IN ({marcadores}) "
+                    "FOR UPDATE", tuple(antigos))
+        status = {linha["id_agendamento"]: linha["status"] for linha in cur.fetchall()}
+        if any(status.get(i) not in ("agendado", "confirmado") for i in antigos):
+            return {"ja_mudou": True}
+        for t in trocas:
+            cur.execute(
+                SELECT_AGENDAMENTO + "WHERE " + _OCUPA + "AND (a.id_profissional = %s OR a.id_pet = %s) "
+                "AND a.data_hora_inicio < %s AND " + _FIM + f" > %s AND a.id_agendamento NOT IN ({marcadores}) "
+                "ORDER BY a.data_hora_inicio LIMIT 1",
+                (t["id_profissional"], t["id_pet"], t["fim"], t["inicio"], *antigos),
+            )
+            conflito = cur.fetchone()
+            if conflito:
+                return {"conflito": conflito, "troca": t}
+        novos = []
+        for t in trocas:
+            antigo = t["id_agendamento"]
+            cur.execute("UPDATE agendamento SET status = 'remarcado' WHERE id_agendamento = %s", (antigo,))
+            cur.execute(
+                "INSERT INTO historico_agendamento (id_agendamento, id_funcionario, status_anterior, status_novo, "
+                "motivo) VALUES (%s, %s, %s, 'remarcado', %s)",
+                (antigo, id_funcionario, status[antigo], motivo),
+            )
+            cur.execute(
+                "INSERT INTO agendamento (id_pet, id_servico, id_profissional, data_hora_inicio, observacao, "
+                "id_agendamento_origem) VALUES (%s, %s, %s, %s, %s, %s)",
+                (t["id_pet"], t["id_servico"], t["id_profissional"], t["inicio"], t["observacao"], antigo),
+            )
+            novo = cur.lastrowid
+            cur.execute(
+                "INSERT INTO historico_agendamento (id_agendamento, id_funcionario, status_anterior, status_novo) "
+                "VALUES (%s, %s, NULL, 'agendado')",
+                (novo, id_funcionario),
+            )
+            novos.append(novo)
+    return {"ids": novos}
 
 
 def contar_agendamentos(conn):

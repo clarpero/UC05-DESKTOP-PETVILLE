@@ -59,7 +59,10 @@ def test_texto_do_registro_conta_quem_fez_o_que():
         "Cancelado por Patrícia Gomes · motivo: Tutor viajou"
     assert servicos.texto_do_registro(_linha("faltou")) == "Falta registrada por Patrícia Gomes"
     assert servicos.texto_do_registro(_linha("remarcado", data_nova=datetime(2026, 11, 13, 9))) == \
-        "Remarcado para 13/11 por Patrícia Gomes"
+        "Remarcado para 13/11 às 09:00 por Patrícia Gomes"
+    assert servicos.texto_do_registro(_linha("remarcado", data_nova=datetime(2026, 11, 13, 9),
+                                             registro_motivo="Pedido do tutor")) == \
+        "Remarcado para 13/11 às 09:00 por Patrícia Gomes · motivo: Pedido do tutor"
     assert servicos.texto_do_registro(_linha("concluido", data_origem=datetime(2026, 10, 30, 9))) == \
         "Remarcado de 30/10"
     assert servicos.texto_do_registro(_linha("confirmado")) == "Confirmado por Patrícia Gomes em 19/11"

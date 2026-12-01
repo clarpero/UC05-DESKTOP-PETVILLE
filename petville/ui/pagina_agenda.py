@@ -35,7 +35,6 @@ from petville.ui.componentes import (
     Cartao,
     Etiqueta,
     TextoCortado,
-    aviso_proxima_etapa,
     botao,
     botao_icone,
     icone,
@@ -45,6 +44,7 @@ from petville.ui.componentes import (
     separador,
 )
 from petville.ui.dialogo_agendamento import DialogoAgendamento
+from petville.ui.dialogo_remarcacao import DialogoRemarcacao
 from petville.ui.tema import STATUS, TOKENS
 
 ALTURA_LINHA = 24
@@ -401,7 +401,7 @@ class PaginaAgenda(QWidget):
         for grupo in grupos:
             cartao = CartaoConfirmacao(grupo)
             cartao.confirmar.connect(self.confirmar)
-            cartao.remarcar.connect(lambda _itens: aviso_proxima_etapa(self, "A remarcação (RF09)"))
+            cartao.remarcar.connect(self.remarcar)
             cartao.cancelar.connect(self.cancelar)
             self.lay_cartoes.addWidget(cartao)
         self.lay_cartoes.addStretch()
@@ -457,7 +457,7 @@ class PaginaAgenda(QWidget):
         if acao == "confirmar":
             self.confirmar([ag])
         elif acao == "remarcar":
-            aviso_proxima_etapa(self, "A remarcação (RF09)")
+            self.remarcar([ag])
         elif acao == "cancelar":
             self.cancelar([ag])
         elif acao == "concluir":
@@ -483,6 +483,17 @@ class PaginaAgenda(QWidget):
             servicos.confirmar(self.conn, [item["id_agendamento"] for item in itens], self.funcionario)
         except Exception as erro:
             mostrar_erro(self, erro)
+        self.atualizar()
+
+    def remarcar(self, itens):
+        """RF04 e RF09: novo dia, tosador e horário para os marcados (ou para o agendamento do bloco)."""
+        try:
+            dialogo = DialogoRemarcacao(self.conn, self.funcionario, itens, self)
+        except Exception as erro:
+            mostrar_erro(self, erro)
+            return
+        if dialogo.exec():
+            self.dia = dialogo.dia  # mostra o dia para onde os agendamentos foram
         self.atualizar()
 
     def cancelar(self, itens):

@@ -6,9 +6,9 @@ servicos.agendar confere tudo de novo na hora de gravar, porque outro atendente 
 ter pegado o horário enquanto esta janela estava aberta.
 """
 
-from datetime import datetime, time, timedelta
+from datetime import datetime, time
 
-from PySide6.QtCore import QLocale, QSize, Qt, QTimer
+from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QButtonGroup,
@@ -28,8 +28,8 @@ from petville.ui.componentes import (
     CampoRotulado,
     JanelaFormulario,
     LinhaCliente,
+    SeletorDia,
     SeletorOpcoes,
-    botao_icone,
     icone,
     limpar_layout,
     marcar_erro,
@@ -37,7 +37,6 @@ from petville.ui.componentes import (
     rotulo,
 )
 
-_LOCAL = QLocale(QLocale.Language.Portuguese, QLocale.Country.Brazil)
 COLUNAS_HORARIOS = 5
 ALTURA_LINHA_CLIENTE = 58
 
@@ -79,7 +78,7 @@ class DialogoAgendamento(JanelaFormulario):
             self._mostrar_pets()
         else:
             self._buscar()
-        self._mostrar_dia()
+        self._ao_mudar()
 
     # ------------------------------------------------------------ montagem
 
@@ -140,20 +139,9 @@ class DialogoAgendamento(JanelaFormulario):
         self.tosador.mudou.connect(self._ao_mudar)
         v.addWidget(CampoRotulado("Tosador *", self.tosador, "Banho e tosa são feitos pela mesma equipe."))
 
-        dia = QHBoxLayout()
-        dia.setSpacing(8)
-        self.bt_dia_anterior = botao_icone("seta_esquerda", "Dia anterior")
-        self.bt_dia_anterior.clicked.connect(lambda: self._mudar_dia(-1))
-        proximo = botao_icone("seta_direita", "Próximo dia")
-        proximo.clicked.connect(lambda: self._mudar_dia(1))
-        self.lbl_dia = rotulo("", "forte")
-        dia.addWidget(self.bt_dia_anterior)
-        dia.addWidget(self.lbl_dia, 1, Qt.AlignmentFlag.AlignCenter)
-        dia.addWidget(proximo)
-        caixa_dia = QWidget()
-        caixa_dia.setLayout(dia)
-        dia.setContentsMargins(0, 0, 0, 0)
-        v.addWidget(CampoRotulado("Dia *", caixa_dia))
+        self.seletor_dia = SeletorDia(self.dia, self.hoje)
+        self.seletor_dia.mudou.connect(self._ao_mudar_dia)
+        v.addWidget(CampoRotulado("Dia *", self.seletor_dia))
 
         self.grade_horarios = QWidget()
         self.grade = QGridLayout(self.grade_horarios)
@@ -226,14 +214,8 @@ class DialogoAgendamento(JanelaFormulario):
 
     # ------------------------------------------------------------ dia e horários
 
-    def _mudar_dia(self, dias):
-        self.dia = max(self.dia + timedelta(days=dias), self.hoje)
-        self._mostrar_dia()
-
-    def _mostrar_dia(self):
-        texto = _LOCAL.toString(self.dia, "dddd, d 'de' MMMM")
-        self.lbl_dia.setText(("Hoje, " + texto) if self.dia == self.hoje else texto[0].upper() + texto[1:])
-        self.bt_dia_anterior.setEnabled(self.dia > self.hoje)
+    def _ao_mudar_dia(self, dia):
+        self.dia = dia
         self._ao_mudar()
 
     def _ao_mudar(self, _valor=None):

@@ -96,7 +96,8 @@ QPushButton:focus { border: 2px solid $marrom_700; }
 QPushButton[tipo="primario"] {
     background-color: $marrom_700;
     color: $branco;
-    border: none;
+    border: 2px solid transparent;  /* a borda do foco não espreme o texto */
+    padding: 6px 14px;
 }
 
 QPushButton[tipo="primario"]:hover { background-color: $marrom_900; }
@@ -114,6 +115,8 @@ QPushButton[tamanho="pequeno"] {
     padding: 5px 10px;
     font-size: 12px;
 }
+
+QPushButton[tipo="primario"][tamanho="pequeno"] { padding: 3px 8px; }  /* desconta a borda de 2px */
 
 QPushButton[aba="true"] {
     background-color: transparent;

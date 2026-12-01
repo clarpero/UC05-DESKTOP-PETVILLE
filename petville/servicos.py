@@ -212,16 +212,52 @@ def pets_do_cliente(conn, id_cliente):
     return repositorio.pets_do_cliente(conn, id_cliente)
 
 
-def horarios_para_agendar(conn, dia, id_profissional, duracao, agora, id_pet=None):
-    """Horários livres do tosador no dia para um serviço de `duracao` minutos (e livres para o pet)."""
+def horarios_para_agendar(conn, dia, id_profissional, duracao, agora, id_pet=None, ignorar=(), extras=()):
+    """Horários livres do tosador no dia para um serviço de `duracao` minutos (e livres para o pet).
+
+    Na remarcação: `ignorar` são os agendamentos que vão ser remarcados (o horário deles vai
+    ficar livre) e `extras` são horários (início, fim) já escolhidos para os outros pets.
+    """
     if dia < agora.date():
         return []
-    ocupados = []
+    ocupados = list(extras)
     for linha in repositorio.ocupados_do_dia(conn, dia, id_profissional, id_pet):
+        if linha["id_agendamento"] in ignorar:
+            continue
         inicio = linha["data_hora_inicio"].hour * 60 + linha["data_hora_inicio"].minute
         ocupados.append((inicio, inicio + linha["duracao_minutos"]))
     depois_de = agora.hour * 60 + agora.minute if dia == agora.date() else None
     return inicios_livres(ocupados, duracao, config.ABERTURA, config.FECHAMENTO, config.INTERVALO, depois_de)
+
+
+def _tosador_ativo(conn, id_profissional):
+    tosador = repositorio.funcionario_por_id(conn, id_profissional) if id_profissional else None
+    if tosador is None or tosador["funcao"] != "tosador" or not tosador["ativo"]:
+        raise ErroValidacao("profissional", "Escolha um tosador ativo: só eles fazem banho e tosa.")
+    return tosador
+
+
+def _validar_horario(inicio, duracao, agora):
+    if inicio is None:
+        raise ErroValidacao("hora", "Escolha o horário.")
+    minuto = inicio.hour * 60 + inicio.minute
+    if (minuto - config.ABERTURA) % config.INTERVALO or minuto < config.ABERTURA \
+            or minuto + duracao > config.FECHAMENTO:
+        raise ErroValidacao("hora", f"Escolha um horário entre {formatacao.minutos(config.ABERTURA)} e "
+                                    f"{formatacao.minutos(config.FECHAMENTO)}, de 30 em 30 minutos, em que o "
+                                    f"serviço termine até {formatacao.minutos(config.FECHAMENTO)}.")
+    if inicio <= agora:
+        raise ErroValidacao("hora", "Esse horário já passou. Escolha outro.")
+
+
+def _erro_de_conflito(conflito, id_pet, nome_pet, nome_tosador):
+    termina = conflito["data_hora_inicio"] + timedelta(minutes=conflito["duracao_minutos"])
+    periodo = f"das {formatacao.hora(conflito['data_hora_inicio'])} às {formatacao.hora(termina)}"
+    if conflito["id_pet"] == id_pet:
+        return ErroRegra(f"{nome_pet} já tem {conflito['servico']} com {conflito['profissional']} {periodo}. "
+                         "Um pet não pode estar em dois atendimentos ao mesmo tempo.")
+    return ErroRegra(f"{nome_tosador} já atende {conflito['pet']} ({conflito['servico']}) {periodo}. "
+                     "Escolha outro horário ou outro tosador.")
 
 
 def agendar(conn, dados, funcionario, agora):
@@ -236,38 +272,69 @@ def agendar(conn, dados, funcionario, agora):
     servico = repositorio.obter_servico(conn, dados.get("id_servico")) if dados.get("id_servico") else None
     if servico is None:
         raise ErroValidacao("servico", "Escolha o serviço.")
-    tosador = (repositorio.funcionario_por_id(conn, dados.get("id_profissional"))
-               if dados.get("id_profissional") else None)
-    if tosador is None or tosador["funcao"] != "tosador" or not tosador["ativo"]:
-        raise ErroValidacao("profissional", "Escolha um tosador ativo: só eles fazem banho e tosa.")
+    tosador = _tosador_ativo(conn, dados.get("id_profissional"))
     inicio = dados.get("inicio")
-    if inicio is None:
-        raise ErroValidacao("hora", "Escolha o horário.")
+    _validar_horario(inicio, servico["duracao_minutos"], agora)
 
-    minuto = inicio.hour * 60 + inicio.minute
-    duracao = servico["duracao_minutos"]
-    if (minuto - config.ABERTURA) % config.INTERVALO or minuto < config.ABERTURA \
-            or minuto + duracao > config.FECHAMENTO:
-        raise ErroValidacao("hora", f"Escolha um horário entre {formatacao.minutos(config.ABERTURA)} e "
-                                    f"{formatacao.minutos(config.FECHAMENTO)}, de 30 em 30 minutos, em que o "
-                                    f"serviço termine até {formatacao.minutos(config.FECHAMENTO)}.")
-    if inicio <= agora:
-        raise ErroValidacao("hora", "Esse horário já passou. Escolha outro.")
-
-    fim = inicio + timedelta(minutes=duracao)
+    fim = inicio + timedelta(minutes=servico["duracao_minutos"])
     observacao = " ".join((dados.get("observacao") or "").split()) or None
     resultado = repositorio.inserir_agendamento(conn, pet["id_pet"], servico["id_servico"], tosador["id_funcionario"],
                                                 inicio, fim, funcionario["id_funcionario"], observacao)
-    conflito = resultado["conflito"]
-    if conflito:
-        termina = conflito["data_hora_inicio"] + timedelta(minutes=conflito["duracao_minutos"])
-        periodo = f"das {formatacao.hora(conflito['data_hora_inicio'])} às {formatacao.hora(termina)}"
-        if conflito["id_pet"] == pet["id_pet"]:
-            raise ErroRegra(f"{pet['nome']} já tem {conflito['servico']} com {conflito['profissional']} {periodo}. "
-                            "Um pet não pode estar em dois atendimentos ao mesmo tempo.")
-        raise ErroRegra(f"{tosador['nome']} já atende {conflito['pet']} ({conflito['servico']}) {periodo}. "
-                        "Escolha outro horário ou outro tosador.")
+    if resultado["conflito"]:
+        raise _erro_de_conflito(resultado["conflito"], pet["id_pet"], pet["nome"], tosador["nome"])
     return resultado["id"]
+
+
+def remarcar(conn, trocas, funcionario, agora, motivo=None):
+    """RF04 e RF09: novo horário para um ou mais agendamentos (os pets marcados de um tutor).
+
+    `trocas`: lista com id_agendamento, id_profissional e inicio (o novo horário). O serviço
+    continua o mesmo. Tudo ou nada: se um dos horários não der, nenhum muda.
+    Devolve os ids dos agendamentos novos.
+    """
+    if not trocas:
+        raise ErroValidacao("hora", "Nenhum agendamento para remarcar.")
+    antigos = {ag["id_agendamento"]: ag for ag in
+               repositorio.obter_agendamentos(conn, [t["id_agendamento"] for t in trocas])}
+    completas = []
+    for troca in trocas:
+        ag = antigos.get(troca["id_agendamento"])
+        if ag is None or ag["status"] not in ("agendado", "confirmado"):
+            raise ErroRegra("Esse agendamento já foi atendido, cancelado ou remarcado.")
+        if ag["data_hora_inicio"] <= agora:
+            raise ErroRegra(f"O horário de {ag['pet']} ({formatacao.hora(ag['data_hora_inicio'])}) já começou: "
+                            "conclua o atendimento ou registre a falta.")
+        tosador = _tosador_ativo(conn, troca.get("id_profissional"))
+        inicio = troca.get("inicio")
+        try:
+            _validar_horario(inicio, ag["duracao_minutos"], agora)
+        except ErroValidacao as erro:
+            raise ErroValidacao("hora", f"{ag['pet']}: {erro}") from None
+        if inicio == ag["data_hora_inicio"] and tosador["id_funcionario"] == ag["id_profissional"]:
+            raise ErroValidacao("hora", f"Escolha um horário novo para {ag['pet']}.")
+        completas.append({
+            "id_agendamento": ag["id_agendamento"], "id_pet": ag["id_pet"], "id_servico": ag["id_servico"],
+            "id_profissional": tosador["id_funcionario"], "inicio": inicio,
+            "fim": inicio + timedelta(minutes=ag["duracao_minutos"]), "observacao": ag["observacao"],
+            "pet": ag["pet"], "tosador": tosador["nome"],
+        })
+
+    for i, a in enumerate(completas):  # os horários novos também não podem se cruzar entre si
+        for b in completas[i + 1:]:
+            mesmo = a["id_profissional"] == b["id_profissional"] or a["id_pet"] == b["id_pet"]
+            if mesmo and a["inicio"] < b["fim"] and b["inicio"] < a["fim"]:
+                quem = a["tosador"] if a["id_profissional"] == b["id_profissional"] else a["pet"]
+                raise ErroRegra(f"Os horários novos de {a['pet']} e {b['pet']} se cruzam ({quem}). "
+                                "Escolha horários diferentes.")
+
+    motivo = " ".join((motivo or "").split()) or None
+    resultado = repositorio.remarcar(conn, completas, funcionario["id_funcionario"], motivo)
+    if resultado.get("ja_mudou"):
+        raise ErroRegra("Um dos agendamentos já foi atendido, cancelado ou remarcado. Nada foi alterado.")
+    if resultado.get("conflito"):
+        troca = resultado["troca"]
+        raise _erro_de_conflito(resultado["conflito"], troca["id_pet"], troca["pet"], troca["tosador"])
+    return resultado["ids"]
 
 
 def mais_faltaram(conn, dias=90, limite=3):
@@ -298,7 +365,9 @@ def texto_do_registro(linha):
         return f"Cancelado por {por}" + (f" · motivo: {motivo}" if motivo else "")
     if status == "remarcado":
         nova = linha.get("data_nova")
-        return f"Remarcado para {formatacao.dia_mes(nova)} por {por}" if nova else f"Remarcado por {por}"
+        motivo = linha.get("registro_motivo")
+        texto = f"Remarcado para {formatacao.dia_mes(nova)} às {formatacao.hora(nova)}" if nova else "Remarcado"
+        return f"{texto} por {por}" + (f" · motivo: {motivo}" if motivo else "")
     if status == "faltou":
         return f"Falta registrada por {por}"
     if linha.get("data_origem"):

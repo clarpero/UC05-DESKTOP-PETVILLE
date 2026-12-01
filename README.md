@@ -110,8 +110,10 @@ Os testes de integração usam a conexão do `.env`, criam um banco separado (`p
 | ![Login](docs/imagens/telas/01-login.png) | ![Clientes](docs/imagens/telas/03-clientes.png) |
 | **Novo cliente** | **Funcionários** (só o líder) |
 | ![Novo cliente](docs/imagens/telas/04-novo-cliente.png) | ![Funcionários](docs/imagens/telas/05-funcionarios.png) |
-| **Novo agendamento** | **Primeira vez:** conexão com o MySQL |
-| ![Novo agendamento](docs/imagens/telas/08-novo-agendamento.png) | ![Conexão com o MySQL](docs/imagens/telas/07-conexao.png) |
+| **Novo agendamento** | **Remarcar** (os pets marcados do tutor) |
+| ![Novo agendamento](docs/imagens/telas/08-novo-agendamento.png) | ![Remarcar](docs/imagens/telas/09-remarcar.png) |
+| **Primeira vez:** conexão com o MySQL | |
+| ![Conexão com o MySQL](docs/imagens/telas/07-conexao.png) | |
 
 Explicação de cada tela em [docs/07-telas.md](docs/07-telas.md).
 
@@ -142,6 +144,7 @@ Cada arquivo tem uma única responsabilidade. A descrição de **todos** os arqu
 | `petville/ui/janela_principal.py` | Cabeçalho (abas, busca, usuário) e as páginas |
 | `petville/ui/pagina_agenda.py` | Agenda do dia, confirmações e faltas |
 | `petville/ui/dialogo_agendamento.py` | Janela "Novo agendamento": cliente, pet, serviço, tosador, dia e horário livre |
+| `petville/ui/dialogo_remarcacao.py` | Janela "Remarcar": novo dia, tosador e horário para cada pet marcado |
 | `petville/ui/pagina_clientes.py`, `dialogo_cliente.py` | Busca, ficha do cliente, cadastro de cliente e pet |
 | `petville/ui/pagina_funcionarios.py`, `dialogo_funcionario.py` | Funcionários (só o líder) |
 | `tests/` | Testes de unidade e de integração |
@@ -189,6 +192,7 @@ O caminho inteiro numa tabela, na ordem em que aconteceu. A explicação de cada
 | Agendamento | 30 | Cadastro de agendamento: só horários livres, sem choque de horário para o tosador nem para o pet |
 | Agendamento | 31 | Correção: confirmar e cancelar só os pets marcados no cartão do tutor |
 | Agendamento | 32 | Menu no bloco da agenda: concluir, registrar falta e cancelar no horário certo |
+| Agendamento | 33 | Remarcação: os pets marcados do tutor ganham dia, tosador e horário novos, tudo ou nada |
 
 ---
 
@@ -517,6 +521,25 @@ Por trás:
 - **Cada ação no seu momento:** não dá para registrar falta de quem ainda nem chegou na hora, nem cancelar um atendimento que já começou. As regras ficam no `servicos.py`; a tela só mostra o que é permitido.
 - **Testado:** as ações por status e horário, a falta entrando em "Mais faltaram", concluir, cancelar um confirmado e as recusas fora de hora (155 testes).
 
+### Etapa 33 — Remarcação em grupo
+
+**O problema:** o botão **Remarcar** (no cartão do tutor e no menu do bloco) só mostrava o aviso "próxima etapa". Quando o tutor pedia outro horário, a atendente tinha de cancelar e agendar de novo, pet por pet, e o histórico não mostrava que era o mesmo atendimento mudado de dia.
+
+**O que foi feito:**
+- Janela **Remarcar** (`ui/dialogo_remarcacao.py`): um dia novo para todos e, para cada pet marcado, o tosador (começa com o de antes) e o horário. Aparecem só os horários livres.
+- **Os horários antigos contam como livres** (o pet pode ir para outro horário do mesmo dia, ou dois pets podem trocar de tosador), e o horário escolhido para um pet **some da lista do outro** quando é o mesmo tosador.
+- `servicos.remarcar` confere tudo de novo: o agendamento ainda está agendado ou confirmado, o horário antigo ainda não começou, o tosador está ativo, o horário novo é válido e diferente do antigo, e os horários novos não se cruzam entre si.
+- `repositorio.remarcar` grava **tudo numa transação só**: trava o tosador e o pet, confere se outro atendente não mexeu nesses agendamentos, confere o choque de horário (RN03) ignorando os antigos, muda o antigo para `remarcado` (com o motivo no histórico) e cria o novo apontando para ele em `id_agendamento_origem`.
+- Depois de remarcar, a agenda vai para o dia novo.
+- `SeletorDia` (o dia com as setas) saiu da janela de agendamento para os componentes, porque as duas janelas usam.
+- O botão principal ganhou uma borda transparente, para a borda amarela do foco não espremer o texto.
+
+**Por quê:**
+- **Tudo ou nada:** se o horário de um pet não der, nenhum muda. Assim o tutor não fica com metade dos pets num dia e metade no outro sem saber.
+- **Nada é apagado (RN04):** o horário antigo continua no histórico do cliente como "Remarcado", e o novo sabe de onde veio.
+- **A conferência é feita de novo ao gravar**, porque outro atendente pode ter ocupado o horário enquanto a janela estava aberta.
+- **Testado:** os três pets do Leonardo para amanhã, o horário antigo livre, a troca de tosadores entre dois pets, horários novos que se cruzam, choque com outro atendimento sem mudar nenhum, horário que já começou, horário passado, remarcar o que já foi remarcado e a janela completa (169 testes).
+
 ---
 
 ## Regras do sistema (resumo)
@@ -533,6 +556,7 @@ Por trás:
 | RF08, RN04 Cancelar com motivo, nunca apagar, só antes do horário | `servicos.cancelar`, `repositorio.mudar_status` |
 | RF04 Falta e atendimento concluído, só depois do horário | `servicos.registrar_falta`, `servicos.concluir`, `servicos.acoes_possiveis` |
 | RF09 Agendamentos agrupados por tutor; os botões valem para os pets marcados | `servicos.agrupar_por_tutor`, `CartaoConfirmacao.marcados` |
+| RF04, RF09, RN04 Remarcar os pets marcados, tudo ou nada, sem apagar o antigo | `servicos.remarcar`, `repositorio.remarcar` |
 | RN05 Status com nome e cor | `formatacao.NOMES_STATUS`, `tema.STATUS` |
 | RN06 Histórico do cliente | `repositorio.historico_do_cliente`, `servicos.texto_do_registro` |
 | Líder único e atendente | banco (`lider_unico`, `CHECK`) e `servicos.cadastrar_funcionario` |
@@ -541,13 +565,7 @@ Por trás:
 
 ## Como continuar (próxima etapa)
 
-O que falta, na ordem sugerida, seguindo as mesmas camadas: SQL no `repositorio.py`, regra no `servicos.py`, tela em `petville/ui`, e um teste para cada regra. Os botões de remarcar e editar já estão no lugar e hoje mostram o aviso "próxima etapa".
-
-### Etapa 33 — Remarcação em grupo (RF04, RF09)
-
-**O que fazer:** o botão **Remarcar** do cartão do tutor abre os pets marcados juntos.
-
-**Onde:** `repositorio.remarcar`. Na mesma transação, o horário antigo vira `remarcado` (com histórico) e o novo é criado apontando para ele em `id_agendamento_origem`. O cartão já entrega os agendamentos marcados do tutor.
+O que falta, na ordem sugerida, seguindo as mesmas camadas: SQL no `repositorio.py`, regra no `servicos.py`, tela em `petville/ui`, e um teste para cada regra. Os botões de editar já estão no lugar e hoje mostram o aviso "próxima etapa".
 
 ### Etapa 34 — Edições e troca de líder
 

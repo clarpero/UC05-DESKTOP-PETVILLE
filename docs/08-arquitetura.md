@@ -88,7 +88,7 @@ Exemplo: **Cancelar** um agendamento na agenda.
 ## 8.5 Boas práticas aplicadas
 
 - **SQL parametrizado** (`%s`): o valor digitado nunca é colado no comando, o que evita injeção de SQL.
-- **Transações** para tudo que grava mais de uma linha: cliente com pets, mudança de status com histórico.
+- **Transações** para tudo que grava mais de uma linha: cliente com pets, mudança de status com histórico, remarcação de vários pets (tudo ou nada).
 - **Erros com significado:** `ErroValidacao` traz o nome do campo (a tela leva o cursor até ele), `ErroRegra` explica a regra, `ErroAcesso` cuida do login e das permissões.
 - **Tratamento central de falhas:** erro inesperado mostra uma mensagem simples e grava o detalhe técnico em `petville.log` (`sys.excepthook` e `componentes.mostrar_erro`). O programa nunca escreve senhas no log.
 - **Configuração fora do código:** a conexão vem do arquivo `.env` (`PETVILLE_DB_*`), que fica fora do Git. Uma variável de ambiente com o mesmo nome tem prioridade.
@@ -101,5 +101,4 @@ Exemplo: **Cancelar** um agendamento na agenda.
 ## 8.6 Limites conhecidos
 
 - **Um computador por vez é o cenário testado.** O MySQL aceita vários, mas a tela não se atualiza sozinha quando outro computador muda a agenda: é preciso trocar de aba ou de dia.
-- **Remarcar** ainda mostra o aviso de próxima etapa.
 - **Fuso horário:** o programa usa a hora do computador e o banco usa `CURDATE()` só nos dados fictícios. Os dois precisam estar com a data certa.

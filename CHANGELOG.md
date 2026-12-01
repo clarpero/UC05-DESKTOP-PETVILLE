@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.5.0] - 2026-12-01
+
+### Adicionado
+- Remarcação (RF04, RF09): janela **Remarcar** (`petville/ui/dialogo_remarcacao.py`), aberta pelo
+  "Remarcar" do cartão "A confirmar hoje" (os pets marcados) e pelo menu do bloco da agenda. Um dia
+  novo para todos e, para cada pet, o tosador e o horário livre. Depois de remarcar, a agenda vai
+  para o dia novo.
+- `servicos.remarcar` e `repositorio.remarcar`: tudo numa transação, tudo ou nada. O antigo vira
+  `remarcado` (com o motivo no histórico) e o novo aponta para ele em `id_agendamento_origem`.
+- `servicos.horarios_para_agendar` aceita os agendamentos a ignorar (os antigos ficam livres) e os
+  horários já escolhidos para os outros pets.
+- `SeletorDia` em `componentes.py`, usado pelas janelas de agendar e de remarcar.
+- Print `docs/imagens/telas/09-remarcar.png` e seção "Remarcar" no manual da recepção.
+- Testes da remarcação (serviço, banco e janela): 169 no total.
+
+### Alterado
+- O histórico do cliente mostra a hora e o motivo da remarcação ("Remarcado para 02/12 às 09:00
+  por ... · motivo: ...").
+
+### Corrigido
+- A borda amarela do foco espremia o texto do botão principal ("Remarcar" aparecia cortado).
 ## [1.4.0] - 2026-12-01
 
 ### Adicionado

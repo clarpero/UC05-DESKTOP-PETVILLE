@@ -41,6 +41,16 @@ Prints do programa funcionando, com os dados fictícios e o relógio parado em 1
 - **Horário livre:** só os horários em que o tosador e o pet estão livres e o serviço termina até as 18:00, de 30 em 30 minutos (RF03, RN03). Mudar o pet, o serviço, o tosador ou o dia atualiza a lista.
 - Na hora de gravar, tudo é conferido de novo, porque outro atendente pode ter pegado o horário: se pegou, a mensagem aparece e a lista se atualiza.
 
+## Remarcar
+
+![Remarcar](imagens/telas/09-remarcar.png)
+
+- Abre pelo **Remarcar** do cartão "A confirmar hoje" (os pets marcados do tutor) ou pelo menu do bloco (um agendamento). No print, os três pets do Leonardo vão para amanhã (RF04, RF09).
+- **Um dia novo para todos**, com as setas; para cada pet, o **tosador** (já vem o de antes) e o **horário livre**. A linha "Marcado para" lembra o horário de agora.
+- Os horários antigos contam como livres. Quando dois pets ficam com o mesmo tosador, o horário escolhido para um some da lista do outro.
+- Com muitos pets, a lista rola e a janela continua cabendo em telas de 768 px de altura.
+- **Tudo ou nada:** se um horário não der, nenhum muda. O antigo fica no histórico como "Remarcado para 02/12 às 09:00 por ...", com o motivo, e o novo como "Remarcado de 01/12" (RN04, RN06).
+
 ## Clientes
 
 ![Clientes](imagens/telas/03-clientes.png)
@@ -48,7 +58,7 @@ Prints do programa funcionando, com os dados fictícios e o relógio parado em 1
 - A busca do cabeçalho procura no **nome do tutor, no telefone e no nome do pet** (RF01). Aqui, a busca "Nina" achou 5 tutores; cada linha mostra o telefone e qual pet bateu, porque vários tutores têm pets com o mesmo nome.
 - Ficha do cliente: quantidade de pets, agendamentos de hoje, faltas nos últimos 90 dias, telefone, **CPF mascarado** (só o começo e o fim) e e-mail.
 - Cartões dos pets com espécie, porte, raça e idade calculada pela data de nascimento.
-- **Histórico de atendimentos** (RN06): cada linha diz quem fez a última mudança ("Cancelado por Fernanda Rocha · motivo: Tutor viajou", "Remarcado de 30/10").
+- **Histórico de atendimentos** (RN06): cada linha diz quem fez a última mudança ("Cancelado por Fernanda Rocha · motivo: Tutor viajou", "Remarcado de 30/10", "Remarcado para 02/12 às 09:00 por Patrícia Gomes").
 
 ## Novo cliente
 
@@ -78,4 +88,4 @@ Prints do programa funcionando, com os dados fictícios e o relógio parado em 1
 
 ## O que ainda mostra o aviso "Próxima etapa"
 
-Alguns botões já estão no lugar certo, mas abrem um aviso de que entram na próxima etapa: **Remarcar**, **Editar** cliente, pet e funcionário, e a **troca de líder**.
+Alguns botões já estão no lugar certo, mas abrem um aviso de que entram na próxima etapa: **Editar** cliente, pet e funcionário, e a **troca de líder**.

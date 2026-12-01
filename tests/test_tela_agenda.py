@@ -1,12 +1,13 @@
-"""Menu do bloco da agenda: concluir, registrar falta, confirmar e cancelar (banco de teste)."""
+"""Menu do bloco da agenda: concluir, registrar falta, confirmar, remarcar e cancelar (banco de teste)."""
 
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 
 import pytest
 from PySide6.QtWidgets import QInputDialog, QMessageBox
 
 from petville import config, repositorio, servicos
 from petville.db import consultar_um
+from petville.ui import pagina_agenda
 from petville.ui.pagina_agenda import PaginaAgenda
 
 pytestmark = pytest.mark.integracao
@@ -73,3 +74,21 @@ def test_cancelar_confirmado_pelo_menu(pagina, conn, monkeypatch):
     monkeypatch.setattr(QInputDialog, "getText", lambda *_a, **_k: ("Tutor viajou", True))
     pagina.executar("cancelar", ag)
     assert _status(conn, ag) == "cancelado"
+
+
+def test_remarcar_pelo_menu_abre_a_janela_e_mostra_o_dia_novo(pagina, conn, monkeypatch):
+    ag = _ag(conn, "agendado", False)
+    abertas = []
+
+    def escolher_amanha(janela):
+        abertas.append([item["id_agendamento"] for item in janela.itens])
+        janela.seletor_dia.mudar(1)
+        janela.linhas[0].grupo.buttons()[0].click()
+        janela.salvar()
+        return janela.result()
+
+    monkeypatch.setattr(pagina_agenda.DialogoRemarcacao, "exec", escolher_amanha)
+    pagina.executar("remarcar", ag)
+    assert abertas == [[ag["id_agendamento"]]]
+    assert _status(conn, ag) == "remarcado"
+    assert pagina.dia == AGORA.date() + timedelta(days=1)  # a agenda vai para o dia novo

@@ -5,8 +5,9 @@ São as mesmas peças do protótipo no Figma (componentes "Botão", "Campo",
 """
 
 import logging
+from datetime import timedelta
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QLocale, Qt, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QButtonGroup,
@@ -260,6 +261,40 @@ class SeletorOpcoes(QWidget):
 
     def focar(self):
         next(iter(self._botoes.values())).setFocus()
+
+
+class SeletorDia(QWidget):
+    """O dia com as setas < e >. Não volta para antes de `minimo` (hoje, nas janelas de agendar)."""
+
+    mudou = Signal(object)  # o dia novo (date)
+    _LOCAL = QLocale(QLocale.Language.Portuguese, QLocale.Country.Brazil)
+
+    def __init__(self, dia, minimo):
+        super().__init__()
+        self.minimo = minimo
+        self.dia = max(dia, minimo)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(8)
+        self.anterior = botao_icone("seta_esquerda", "Dia anterior")
+        self.anterior.clicked.connect(lambda: self.mudar(-1))
+        proximo = botao_icone("seta_direita", "Próximo dia")
+        proximo.clicked.connect(lambda: self.mudar(1))
+        self.rotulo = rotulo("", "forte")
+        layout.addWidget(self.anterior)
+        layout.addWidget(self.rotulo, 1, Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(proximo)
+        self._mostrar()
+
+    def mudar(self, dias):
+        self.dia = max(self.dia + timedelta(days=dias), self.minimo)
+        self._mostrar()
+        self.mudou.emit(self.dia)
+
+    def _mostrar(self):
+        texto = self._LOCAL.toString(self.dia, "dddd, d 'de' MMMM")
+        self.rotulo.setText(("Hoje, " + texto) if self.dia == self.minimo else texto[0].upper() + texto[1:])
+        self.anterior.setEnabled(self.dia > self.minimo)
 
 
 class JanelaFormulario(QDialog):

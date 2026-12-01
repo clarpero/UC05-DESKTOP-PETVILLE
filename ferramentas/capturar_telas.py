@@ -30,6 +30,7 @@ from petville.ui.dialogo_agendamento import DialogoAgendamento  # noqa: E402
 from petville.ui.dialogo_cliente import DialogoCliente  # noqa: E402
 from petville.ui.dialogo_conexao import DialogoConexao  # noqa: E402
 from petville.ui.dialogo_funcionario import DialogoFuncionario  # noqa: E402
+from petville.ui.dialogo_remarcacao import DialogoRemarcacao  # noqa: E402
 from petville.ui.janela_principal import JanelaPrincipal  # noqa: E402
 from petville.ui.login import DialogoLogin  # noqa: E402
 
@@ -139,6 +140,18 @@ def main():
     imagem = capturar(dialogo, app)
     sobrepor(agenda, com_barra_de_titulo(imagem, "Novo agendamento", maximizar=False)).save(
         str(SAIDA / "08-novo-agendamento.png"))
+    dialogo.close()
+
+    # remarcar: os três pets do Leonardo (13:00), marcados no cartão "A confirmar hoje"
+    grupos = servicos.confirmacoes_do_dia(conn, config.agora().date())
+    grupo = next(g for g in grupos if g["tutor"] == "Leonardo Vieira")
+    dialogo = DialogoRemarcacao(conn, lider, grupo["itens"], janela)
+    dialogo.seletor_dia.mudar(1)
+    for linha, minuto in zip(dialogo.linhas, (9 * 60, 9 * 60, 10 * 60), strict=True):
+        linha.grupo.button(minuto).click()
+    dialogo.motivo.setText("Tutor pediu para amanhã")
+    imagem = capturar(dialogo, app)
+    sobrepor(agenda, com_barra_de_titulo(imagem, "Remarcar", maximizar=False)).save(str(SAIDA / "09-remarcar.png"))
     dialogo.close()
 
     janela.buscar_por("Nina")
