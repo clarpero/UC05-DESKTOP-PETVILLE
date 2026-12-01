@@ -4,11 +4,13 @@ import logging
 import sys
 
 from PySide6.QtCore import QLibraryInfo, QLocale, Qt, QTranslator
-from PySide6.QtGui import QIcon
+from PySide6.QtGui import QIcon, QPixmap
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
 
-from petville import config, instalacao
+import petville
+from petville import config, instalacao, recursos
 from petville.ui import ARQUIVO_LOGO, tema
+from petville.ui.componentes import icone
 from petville.ui.dialogo_conexao import DialogoConexao
 from petville.ui.janela_principal import JanelaPrincipal
 from petville.ui.login import DialogoLogin
@@ -17,9 +19,61 @@ log = logging.getLogger("petville")
 
 
 def configurar_log():
-    """O detalhe técnico das falhas vai para petville.log (o programa nunca escreve senhas no log)."""
-    logging.basicConfig(filename="petville.log", level=logging.INFO, encoding="utf-8",
+    """O detalhe técnico das falhas vai para petville.log (o programa nunca escreve senhas no log).
+
+    O arquivo fica na pasta do programa (no executável, ao lado do PetVille.exe), e não na
+    pasta de onde ele foi aberto.
+    """
+    logging.basicConfig(filename=str(config.ARQUIVO_LOG), level=logging.INFO, encoding="utf-8",
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+
+
+def _situacao_do_banco():
+    textos = {
+        instalacao.SEM_ACESSO: "o MySQL recusou o usuário ou a senha do .env (o programa pede de novo ao abrir)",
+        instalacao.SEM_SERVIDOR: f"não respondeu em {config.BANCO['host']}:{config.BANCO['port']} (está ligado?)",
+        instalacao.SEM_BANCO: "o banco ainda não existe (o programa oferece criar ao abrir)",
+    }
+    try:
+        estado, conn = instalacao.verificar()
+    except Exception as erro:  # o detalhe vai para o log
+        log.exception("Falha ao verificar o banco")
+        return f"erro inesperado ({erro.__class__.__name__})"
+    if conn is None:
+        return textos[estado]
+    conn.close()
+    return "banco pronto, com " + instalacao.resumo(instalacao.totais())
+
+
+def verificar():
+    """`PetVille --verificar`: confere se o programa acha os próprios arquivos e o MySQL, e sai.
+
+    Serve para testar o executável recém-gerado sem abrir as janelas: os arquivos internos
+    existem, o Qt consegue usar as fontes, os ícones .svg e a tradução, e o MySQL responde.
+    O resultado aparece no terminal e fica no petville.log. Devolve 0 se está tudo certo.
+    """
+    app = QApplication.instance() or QApplication(sys.argv)
+    linhas = [f"PetVille {petville.__version__}" + (" (executável)" if config.EMPACOTADO else ""),
+              f"Pasta do programa: {config.RAIZ}"]
+    tudo_certo = True
+
+    def conferir(ok, texto, obrigatorio=True):
+        nonlocal tudo_certo
+        tudo_certo &= ok or not obrigatorio
+        linhas.append(f"[{'ok' if ok else ('FALTA' if obrigatorio else 'aviso')}] {texto}")
+
+    for nome, caminho in recursos.arquivos_internos().items():
+        conferir(caminho.exists(), f"{nome}: {caminho}")
+    fontes = tema.carregar_fontes()
+    conferir(bool(fontes) and -1 not in fontes, f"Fontes carregadas pelo Qt: {len(fontes)}")
+    conferir(not icone("marcado").pixmap(16, 16).isNull(), "Ícones .svg (plugin do Qt)")
+    conferir(not QPixmap(str(ARQUIVO_LOGO)).isNull(), "Logo aberto pelo Qt (PNG)")
+    conferir(traduzir(app), "Botões do Qt em português (Sim, Não, Cancelar)", obrigatorio=False)
+    linhas.append("MySQL: " + _situacao_do_banco())
+    for linha in linhas:
+        print(linha)
+        log.info(linha)
+    return 0 if tudo_certo else 1
 
 
 def tratar_falha(tipo, valor, rastro):
@@ -28,11 +82,12 @@ def tratar_falha(tipo, valor, rastro):
 
 
 def traduzir(app):
-    """Botões padrão do Qt (Sim, Não, OK, Cancelar) em português."""
+    """Botões padrão do Qt (Sim, Não, OK, Cancelar) em português. Devolve False se não achou a tradução."""
     tradutor = QTranslator(app)
     pasta = QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)
     if tradutor.load(QLocale(QLocale.Language.Portuguese, QLocale.Country.Brazil), "qtbase", "_", pasta):
-        app.installTranslator(tradutor)
+        return app.installTranslator(tradutor)
+    return False
 
 
 def criar_banco():
@@ -95,6 +150,8 @@ def preparar_banco():
 
 def main():
     configurar_log()
+    if "--verificar" in sys.argv:
+        return verificar()
     app = QApplication(sys.argv)
     app.setApplicationName("PetVille")
     app.setWindowIcon(QIcon(str(ARQUIVO_LOGO)))

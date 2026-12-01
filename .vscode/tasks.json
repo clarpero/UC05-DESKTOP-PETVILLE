@@ -74,6 +74,36 @@
         "cwd": "${workspaceFolder}"
       },
       "problemMatcher": []
+    },
+    {
+      "label": "PetVille: instalar o PyInstaller",
+      "type": "process",
+      "command": "${command:python.interpreterPath}",
+      "args": [
+        "-m",
+        "pip",
+        "install",
+        "-r",
+        "requirements-executavel.txt"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "PetVille: gerar o executável",
+      "detail": "Gera dist/PetVille.exe (um arquivo só, sem precisar do Python) e confere com --verificar. Rode no Windows para ter o .exe.",
+      "type": "process",
+      "command": "${command:python.interpreterPath}",
+      "args": [
+        "ferramentas/gerar_executavel.py"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "dependsOn": "PetVille: instalar o PyInstaller",
+      "problemMatcher": []
     }
   ]
 }

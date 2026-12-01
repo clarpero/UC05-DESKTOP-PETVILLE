@@ -98,7 +98,16 @@ Exemplo: **Cancelar** um agendamento na agenda.
 - **Lint** com o `ruff` (configuração no `pyproject.toml`).
 - **Conexão que se recupera:** o MySQL derruba conexões paradas; `db.manter_viva` reabre antes de cada comando.
 
-## 8.6 Limites conhecidos
+## 8.6 Executável
+
+O `ferramentas/gerar_executavel.py` empacota o programa com o PyInstaller (ADR 0011). Duas regras fazem o mesmo código rodar igual pelo `F5` e pelo `PetVille.exe`:
+
+- **Arquivos internos** (scripts `.sql`, estilo, ícones, fontes e logo) são achados pelo caminho do próprio módulo (`Path(__file__)`). O executável leva cada um para o mesmo caminho relativo, a partir da lista de `petville/recursos.py`.
+- **Arquivos do computador** (`.env` e `petville.log`) ficam em `config.RAIZ`: a pasta do projeto, ou a pasta do `.exe` quando `sys.frozen` existe.
+
+`PetVille --verificar` confere as duas coisas sem abrir janelas.
+
+## 8.7 Limites conhecidos
 
 - **Um computador por vez é o cenário testado.** O MySQL aceita vários, mas a tela não se atualiza sozinha quando outro computador muda a agenda: é preciso trocar de aba ou de dia.
 - **Fuso horário:** o programa usa a hora do computador e o banco usa `CURDATE()` só nos dados fictícios. Os dois precisam estar com a data certa.

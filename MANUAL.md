@@ -5,14 +5,17 @@ Este manual é para quem trabalha no balcão. Ele explica o uso do programa no d
 ## 1. Entrar no programa
 
 1. Confira se o **MySQL** está ligado. No Windows, ele roda como serviço e normalmente liga sozinho com o computador; se não ligar, peça ao suporte.
-2. Abra o **PetVille**.
+2. Abra o **PetVille** (dois cliques no `PetVille.exe`, ou no atalho que o suporte criou).
 3. Digite o seu **e-mail** e a sua **senha** e clique em **Entrar**.
 
 **Primeira vez neste computador** (normalmente feito por quem instala o programa):
+- Copie o `PetVille.exe` para uma pasta só dele, por exemplo `C:\PetVille`. Não precisa instalar o Python. Se quiser, crie um atalho na área de trabalho (botão direito no arquivo → **Enviar para** → **Área de trabalho**).
 - Aparece a janela **Conexão com o MySQL**: digite a senha do MySQL do computador e clique em **Conectar**. Se a senha estiver errada, a janela avisa e pede de novo.
 - Depois o programa pergunta se pode **criar o banco** com os dados de exemplo: clique em **Sim**. No fim, mostra quantos clientes e agendamentos foram criados e abre o login.
 
-Esqueceu a senha? Peça ao **líder da recepção**. Depois de 5 tentativas erradas o programa fecha.
+Esqueceu a senha? Peça ao **líder da recepção**: ele cria uma senha nova para você. Depois de 5 tentativas erradas o programa fecha.
+
+Na pasta do PetVille aparecem dois arquivos ao lado do `PetVille.exe`: o `.env` (a conexão com o MySQL, com a senha: não apague e não envie para ninguém) e o `petville.log` (o registro de erros, para o suporte). Para atualizar o programa, basta copiar o `PetVille.exe` novo por cima do antigo: a conexão e os dados continuam.
 
 No alto da janela ficam as abas (**Agenda**, **Clientes** e, para o líder, **Funcionários**), a busca, o seu nome e o botão **Sair**. O Sair volta para a tela de login, para outra pessoa entrar.
 

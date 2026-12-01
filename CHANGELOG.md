@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.7.0] - 2026-12-01
+
+### Adicionado
+- Executável: `ferramentas/gerar_executavel.py` gera o `dist/PetVille.exe` com o PyInstaller
+  (`--onefile`, `--windowed`, ícone `logo.ico`), e a tarefa **PetVille: gerar o executável** do
+  VS Code instala o PyInstaller (`requirements-executavel.txt`) e roda o script. ADR 0011.
+- `petville/recursos.py`: a lista do que o programa lê do disco e o executável leva junto.
+- `PetVille --verificar`: confere arquivos internos, fontes, ícones `.svg`, logo, tradução e MySQL,
+  sem abrir janelas. O script de geração roda essa verificação no fim.
+- Testes do executável: 197 no total.
+
+### Alterado
+- No executável, o `.env` e o `petville.log` ficam na pasta do `.exe` (`config.pasta_do_programa`).
+  Fora dele, o log passa a ficar sempre na pasta do projeto, e não na pasta de onde o programa foi aberto.
+- Sem `.env.example` por perto, o `.env` da primeira vez sai de um modelo interno (`instalacao.MODELO_ENV`).
+- Comentário do `.env.example`: o programa cria o `.env` sozinho, não é preciso copiar.
 ## [1.6.0] - 2026-12-01
 
 ### Adicionado

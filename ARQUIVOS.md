@@ -15,6 +15,7 @@ O que é cada arquivo do projeto, em poucas palavras. Para saber **como** o proj
 | `.qss` | Folha de estilo do Qt, parecida com CSS: cores, bordas e tamanhos das telas |
 | `.svg` | Imagem desenhada por linhas (ícones). Fica nítida em qualquer tamanho |
 | `.png` | Imagem comum (logo e prints das telas) |
+| `.ico` | Ícone do Windows (o desenho do `PetVille.exe` no Explorador de Arquivos) |
 | `.ttf` | Arquivo de fonte (tipo de letra) |
 | `.toml`, `.ini` | Arquivos de configuração de ferramentas do Python |
 | `.txt` | Texto simples |
@@ -25,15 +26,16 @@ O que é cada arquivo do projeto, em poucas palavras. Para saber **como** o proj
 
 | Arquivo | O que é |
 |---|---|
-| `main.py` | **Ponto de entrada:** é o arquivo que abre o programa. Liga o log de erros, a tradução dos botões do Qt e o tema; na primeira vez, pede a senha do MySQL e cria o banco; depois abre a tela de login e a janela principal |
+| `main.py` | **Ponto de entrada:** é o arquivo que abre o programa. Liga o log de erros, a tradução dos botões do Qt e o tema; na primeira vez, pede a senha do MySQL e cria o banco; depois abre a tela de login e a janela principal. Com `--verificar`, só confere se acha os próprios arquivos e o MySQL, e sai (usado para testar o executável) |
 | `README.md` | A "capa" do projeto no GitHub: como rodar e o roteiro de construção, etapa por etapa |
 | `ARQUIVOS.md` | Este guia: o que é cada arquivo |
 | `MANUAL.md` | Manual para quem usa o programa no balcão da recepção, sem detalhes de programação |
 | `CHANGELOG.md` | Lista do que mudou em cada versão do projeto (1.0.0, 1.1.0...) |
 | `LICENSE` | A licença do código (MIT): diz o que outras pessoas podem fazer com ele |
 | `.gitignore` | Lista de arquivos e pastas que o Git deve **ignorar** ao fazer um commit, como a `.venv`, o `.env` com a senha, o `petville.log`, os arquivos `__pycache__` e qualquer cópia do banco de dados (`.sql` exportado, `.db`, `.sqlite`) |
-| `.env.example` | **Modelo** da conexão com o MySQL (endereço, porta, usuário, senha e nome do banco). Na primeira vez, o programa copia este modelo para o `.env`, que é o arquivo de verdade, e coloca a sua senha nele |
+| `.env.example` | **Modelo** da conexão com o MySQL (endereço, porta, usuário, senha e nome do banco). Na primeira vez, o programa copia este modelo para o `.env`, que é o arquivo de verdade, e coloca a sua senha nele (no executável, que não tem este arquivo ao lado, o modelo vem de dentro do programa) |
 | `requirements.txt` | Lista das bibliotecas que o projeto usa, com as versões: PySide6 (telas), PyMySQL (banco) e pytest (testes). O `pip install -r requirements.txt` instala todas |
+| `requirements-executavel.txt` | As mesmas bibliotecas e mais o **PyInstaller**, que só é preciso para gerar o executável |
 | `pyproject.toml` | Identidade do projeto (nome, versão, Python mínimo) e a configuração do **Ruff**, que confere o estilo do código |
 | `pytest.ini` | Configuração dos testes: onde eles estão e o marcador `integracao` para os testes que usam o MySQL |
 
@@ -46,7 +48,7 @@ O VS Code lê esta pasta quando você abre o projeto.
 | Arquivo | O que é |
 |---|---|
 | `extensions.json` | Extensões que o VS Code **sugere instalar** ao abrir o projeto: Python, Python Debugger, Ruff e Database Client |
-| `tasks.json` | **Tarefas** prontas (`Ctrl+Shift+P` → Tasks: Run Task): instalar as bibliotecas, abrir o programa, rodar os testes, recriar o banco com a agenda de hoje e gerar os prints. São atalhos: nenhuma é obrigatória |
+| `tasks.json` | **Tarefas** prontas (`Ctrl+Shift+P` → Tasks: Run Task): instalar as bibliotecas, abrir o programa, rodar os testes, recriar o banco com a agenda de hoje, gerar os prints e gerar o executável. São atalhos: nenhuma é obrigatória |
 | `launch.json` | Configurações do **F5**: abrir o programa, recriar o banco ou gerar os prints, com o depurador ligado |
 | `settings.json` | Ajustes do VS Code só para este projeto: arquivos em UTF-8, ativa a `.venv` no terminal, liga a aba de testes com o pytest e esconde as pastas de cache |
 
@@ -59,9 +61,10 @@ Esta pasta é um **pacote** Python: um conjunto de arquivos que o `main.py` impo
 | Arquivo | O que é |
 |---|---|
 | `__init__.py` | Marca a pasta como pacote Python e guarda o número da versão do programa |
-| `config.py` | **Configurações:** lê o `.env` (endereço e senha do MySQL) e define o horário da agenda (08:00 às 18:00, linhas de 30 minutos) |
+| `config.py` | **Configurações:** lê o `.env` (endereço e senha do MySQL) e define o horário da agenda (08:00 às 18:00, linhas de 30 minutos). Sabe se está rodando pelo executável: aí o `.env` e o log ficam na pasta do `.exe` |
 | `db.py` | **Conexão com o MySQL:** abre a conexão, faz consultas, agrupa comandos numa transação (grava tudo ou nada) e executa os scripts `.sql` |
 | `instalacao.py` | **Primeira execução:** descobre o que falta para o programa abrir (senha do MySQL errada, banco que não existe, MySQL desligado), grava o `.env` e cria o banco com os scripts. Não tem nada de tela |
+| `recursos.py` | **Arquivos que o programa lê do disco** (scripts `.sql`, estilo, ícones, fontes e logo) e a lista do que o executável precisa levar junto |
 | `repositorio.py` | **Todo o SQL do programa.** É o único arquivo que conversa com as tabelas: buscar clientes, montar a agenda, gravar um cadastro ou um agendamento (conferindo o choque de horário), mudar um status |
 | `servicos.py` | **Regras de negócio** do MVP: quem pode entrar, horários livres, agendar (pet, serviço, tosador ativo, horário dentro do expediente), confirmações por tutor, cancelar só com motivo e antes do horário, falta e concluído só depois do horário, só o líder cadastra funcionários. A tela chama este arquivo, nunca o SQL direto |
 | `validacao.py` | **Confere o que foi digitado:** campos obrigatórios, telefone com DDD, CPF pelos dígitos verificadores, e-mail e data de nascimento |
@@ -101,7 +104,7 @@ Eles **não são o banco**: o banco fica no MySQL do computador e nunca vai para
 |---|---|
 | `fontes/` | A fonte **Nunito** em 4 pesos (`.ttf`) e a licença dela (`OFL.txt`). Vai junto com o programa para não depender da fonte instalada no computador |
 | `icones/` | Ícones `.svg`: busca, olho aberto e fechado (senha), telefone, as setas da agenda e o "visto" da caixa de marcar |
-| `imagens/` | O logo da PetVille (`logo.png`), recortado do protótipo do Figma |
+| `imagens/` | O logo da PetVille (`logo.png`), recortado do protótipo do Figma, e o mesmo logo como ícone do Windows (`logo.ico`), usado no executável |
 
 ---
 
@@ -112,6 +115,7 @@ Não fazem parte do programa da recepção; ajudam no desenvolvimento.
 | Arquivo | O que é |
 |---|---|
 | `criar_banco.py` | **Recria o banco** pelo terminal, rodando o `esquema.sql` e o `dados_ficticios.sql`: serve para deixar a agenda de exemplo no dia de hoje. Não é preciso na primeira vez (o programa cria sozinho). Se o MySQL recusar a senha, pede de novo; sempre pergunta antes de apagar |
+| `gerar_executavel.py` | **Gera o executável** (`dist/PetVille.exe`) com o PyInstaller: um arquivo só, sem a janela do terminal, com o ícone e os arquivos internos. No fim, roda o `PetVille --verificar` |
 | `capturar_telas.py` | **Gera os prints** das telas em `docs/imagens/telas`, sem abrir janela e com o relógio parado às 11:20. Recrie o banco antes (`criar_banco.py --sim`), para a agenda estar como nos dados de exemplo |
 | `gerar_dados_ficticios.py` | **Gera os clientes e pets fictícios** (sempre os mesmos, por causa da semente fixa). Foi usado para montar o `dados_ficticios.sql` |
 
@@ -131,6 +135,7 @@ Rodam com o `pytest` (aba Testes do VS Code). Cada arquivo testa uma parte do pr
 | `test_tema.py` | O estilo não tem marcador sobrando, os ícones existem (inclusive o "visto") e o contraste das cores é suficiente para leitura |
 | `test_config.py` | Leitura do `.env` e dos scripts `.sql` |
 | `test_ferramentas.py` | A ferramenta de recriar o banco: pede a senha de novo quando erra, desiste depois de 3 tentativas, não apaga nada se você cancelar e cria o banco completo |
+| `test_executavel.py` | **Executável:** o `.env` e o log ficam ao lado do `.exe`, tudo o que o programa lê está na lista do PyInstaller, as opções do PyInstaller, o `.env` criado sem o `.env.example` e o `--verificar` |
 | `test_instalacao.py` | A primeira execução: cada erro do MySQL vira a situação certa (senha, banco, servidor), o `.env` é gravado sem perder as outras linhas, e banco inexistente ou vazio é reconhecido |
 | `test_primeira_vez.py` | A janela de conexão (senha errada não fecha nem grava; MySQL desligado avisa) e o programa criando o banco sozinho |
 | `test_integracao.py` | **Regras no banco de verdade:** login, confirmar e cancelar com histórico, busca, cadastro de cliente, CPF repetido, líder único, desativar funcionário (tosador com agendamentos em aberto não sai) e o **agendamento** (horário livre aceito, choque do tosador e do pet recusado, cancelamento liberando a vaga, campos inválidos), e falta, concluído e cancelamento no horário certo |
@@ -155,7 +160,7 @@ Rodam com o `pytest` (aba Testes do VS Code). Cada arquivo testa uma parte do pr
 | `06-desktop-pyside6.md` | Por que desktop com PySide6 e como cada parte do Figma virou um componente do Qt |
 | `07-telas.md` | Prints do programa funcionando, tela por tela |
 | `08-arquitetura.md` | As camadas do programa e as boas práticas usadas |
-| `decisoes/` | **Registro de decisões:** um arquivo por decisão importante (contexto, decisão e consequências), de 0001 a 0010, com um índice no `README.md` da pasta |
+| `decisoes/` | **Registro de decisões:** um arquivo por decisão importante (contexto, decisão e consequências), de 0001 a 0011, com um índice no `README.md` da pasta |
 | `imagens/figma/` | Imagens do protótipo no Figma |
 | `imagens/telas/` | Prints do programa, gerados pelo `capturar_telas.py` |
 
@@ -169,7 +174,8 @@ Estão no `.gitignore`. São criados ao usar o projeto e cada computador tem os 
 |---|---|
 | `.venv/` | **Ambiente virtual:** o Python e as bibliotecas só deste projeto. É recriado com o `requirements.txt` |
 | `.env` | **Sua conexão com o MySQL, com a senha.** O programa cria na primeira vez. Não vai para o GitHub para a senha não ficar pública |
-| `petville.log` | Registro técnico dos erros inesperados do programa, para ajudar a descobrir o problema |
+| `petville.log` | Registro técnico dos erros inesperados do programa, para ajudar a descobrir o problema. No executável, fica ao lado do `PetVille.exe` |
+| `build/`, `dist/` | Criadas ao gerar o executável: `build/` é o rascunho do PyInstaller e `dist/` tem o `PetVille.exe` pronto |
 | `__pycache__/` | Versões já traduzidas dos `.py`, que o Python cria para abrir mais rápido |
 | `.pytest_cache/`, `.ruff_cache/` | Memória do pytest e do Ruff entre uma execução e outra |
 | **O banco de dados** | Fica dentro do **MySQL** deste computador (não na pasta do projeto). Cada computador cria o seu no primeiro `F5` |

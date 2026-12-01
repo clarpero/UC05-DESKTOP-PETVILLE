@@ -29,6 +29,16 @@ DADOS_DE_EXEMPLO = ("esquema.sql", "dados_ficticios.sql")
 
 ErroConexao = db.ErroConexao  # para as telas tratarem o erro sem importar o db
 
+# Modelo do .env quando não há .env.example por perto (no executável, só existe o PetVille.exe)
+MODELO_ENV = """# Conexão do PetVille com o MySQL. Gravado pelo programa na primeira vez.
+# Fica só neste computador: não envie este arquivo para ninguém (tem a senha do MySQL).
+PETVILLE_DB_HOST=localhost
+PETVILLE_DB_PORTA=3306
+PETVILLE_DB_USUARIO=root
+PETVILLE_DB_SENHA=
+PETVILLE_DB_NOME=petville
+"""
+
 
 def situacao(erro):
     """Traduz um erro de conexão numa das situações acima (None se for outro erro)."""
@@ -73,14 +83,20 @@ def _valor_env(texto):
 def salvar_conexao(usuario, senha, arquivo=None):
     """Grava usuário e senha no .env e passa a usá-los na hora.
 
-    Se o .env não existe, ele é criado a partir do .env.example. As outras
-    linhas (servidor, porta, nome do banco) ficam como estão.
+    Se o .env não existe, ele é criado a partir do .env.example (ou do MODELO_ENV,
+    no executável). As outras linhas (servidor, porta, nome do banco) ficam como estão.
     """
     arquivo = arquivo or config.ARQUIVO_ENV
-    base = arquivo if arquivo.exists() else config.RAIZ / ".env.example"
+    exemplo = config.RAIZ / ".env.example"
+    if arquivo.exists():
+        base = arquivo.read_text(encoding="utf-8")
+    elif exemplo.exists():
+        base = exemplo.read_text(encoding="utf-8")
+    else:
+        base = MODELO_ENV
     novos = {"PETVILLE_DB_USUARIO": usuario, "PETVILLE_DB_SENHA": senha}
     linhas, gravados = [], set()
-    for linha in base.read_text(encoding="utf-8").splitlines():
+    for linha in base.splitlines():
         chave = linha.split("=", 1)[0].strip()
         if chave in novos and not linha.lstrip().startswith("#"):
             linha = f"{chave}={_valor_env(novos[chave])}"

@@ -130,3 +130,4 @@ Vieram do e-mail da Sprint 02 ("apenas uma pessoa costuma ficar responsável pel
 | RN06 | Pronto | Histórico de atendimentos na ficha do cliente |
 | Login e funcionários | Pronto | Tela de login e aba Funcionários (só para o líder): cadastrar, editar, senha nova, desativar, reativar e passar a liderança |
 | Edição de cliente e pet | Pronto | **Editar dados** e **Editar** de cada pet, na ficha, com as mesmas regras do cadastro |
+| Entrega | Pronto | `PetVille.exe` gerado pelo PyInstaller: roda sem o Python; precisa do MySQL ligado no computador |

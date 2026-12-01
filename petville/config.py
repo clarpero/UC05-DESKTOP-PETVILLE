@@ -4,14 +4,30 @@ A conexão vem do arquivo .env na pasta do projeto (copie o .env.example e
 preencha a senha do seu MySQL). Uma variável de ambiente com o mesmo nome
 tem prioridade sobre o .env. Sem .env, vale o padrão: localhost:3306,
 usuário root, sem senha, banco petville.
+
+No executável (PyInstaller), a "pasta do projeto" é a pasta do PetVille.exe:
+o .env e o petville.log ficam ao lado dele, e não na pasta temporária onde o
+executável abre os arquivos internos (estilo, ícones e scripts .sql).
 """
 
 import os
+import sys
 from datetime import datetime
 from pathlib import Path
 
-RAIZ = Path(__file__).resolve().parent.parent
+EMPACOTADO = bool(getattr(sys, "frozen", False))  # True quando roda pelo executável
+
+
+def pasta_do_programa(empacotado=EMPACOTADO, executavel=sys.executable):
+    """Onde ficam o .env e o log: a pasta do projeto ou, no executável, a pasta do .exe."""
+    if empacotado:
+        return Path(executavel).resolve().parent
+    return Path(__file__).resolve().parent.parent
+
+
+RAIZ = pasta_do_programa()
 ARQUIVO_ENV = RAIZ / ".env"
+ARQUIVO_LOG = RAIZ / "petville.log"
 
 
 def carregar_env(arquivo=ARQUIVO_ENV):

@@ -8,7 +8,7 @@ Projeto da UC05 (Desenvolvimento de Aplicativo Desktop) do Curso Técnico em An�
 
 > Aplicativo desenvolvido em sala de aula, na matéria Aplicação Desktop. Todas as informações e documentos contidos neste repositório são fictícios.
 
-Este README é um **roteiro**: cada etapa mostra **o que foi feito** e **por quê**, na ordem em que o projeto foi construído. Primeiro vem o [roteiro resumido](#roteiro-resumido), numa tabela; depois, cada etapa explicada. No fim, [como continuar](#como-continuar-próxima-etapa) a próxima etapa. A documentação completa do processo está em [`docs/`](docs/README.md), e o que é cada arquivo do projeto está no [guia dos arquivos](ARQUIVOS.md).
+Este README é um **roteiro**: cada etapa mostra **o que foi feito** e **por quê**, na ordem em que o projeto foi construído. Primeiro vem o [roteiro resumido](#roteiro-resumido), numa tabela; depois, cada etapa explicada. No fim, [ideias para depois do MVP](#ideias-para-depois-do-mvp). A documentação completa do processo está em [`docs/`](docs/README.md), e o que é cada arquivo do projeto está no [guia dos arquivos](ARQUIVOS.md).
 
 ![Agenda do dia](docs/imagens/telas/02-agenda.png)
 
@@ -101,6 +101,15 @@ Aba **Testes** do VS Code (ícone do frasco), tarefa **PetVille: testes**, ou `p
 
 Os testes de integração usam a conexão do `.env`, criam um banco separado (`petville_teste`) e não mexem no banco `petville`. Sem o MySQL ligado, eles aparecem como pulados.
 
+### Gerar o executável (para a recepção)
+
+`Ctrl+Shift+P` → **Tasks: Run Task** → **PetVille: gerar o executável**. A tarefa instala o PyInstaller (`requirements-executavel.txt`), gera **`dist/PetVille.exe`** e confere o resultado com `PetVille --verificar`.
+
+- É **um arquivo só**, que roda sem o Python. Copie para uma pasta do computador da recepção (por exemplo, `C:\PetVille`).
+- O computador da recepção precisa do **MySQL ligado**. Na primeira vez, o PetVille pede a senha do MySQL e cria o banco, como no `F5`. O `.env` e o `petville.log` aparecem **ao lado do `.exe`**.
+- O PyInstaller gera o executável do sistema em que roda: para ter o `.exe`, gere no Windows.
+- As pastas `build/` e `dist/` ficam fora do Git.
+
 ---
 
 ## Telas
@@ -131,6 +140,7 @@ Cada arquivo tem uma única responsabilidade. A descrição de **todos** os arqu
 | `petville/sql/esquema.sql` | Script que cria o banco: tabelas, restrições, visões e os 3 serviços |
 | `petville/sql/dados_ficticios.sql` | Script com a equipe, 70 clientes, 118 pets e a agenda de exemplo |
 | `petville/instalacao.py` | Primeira execução: descobre o que falta (senha ou banco), grava o `.env` e cria o banco |
+| `petville/recursos.py` | Arquivos que o programa lê do disco e que o executável leva junto |
 | `petville/repositorio.py` | Todo o SQL do programa. Só ele conversa com as tabelas |
 | `petville/validacao.py` | Regras dos campos digitados (telefone, CPF, e-mail, datas) |
 | `petville/formatacao.py` | Como os dados aparecem na tela (telefone, CPF mascarado, idade) |
@@ -149,6 +159,7 @@ Cada arquivo tem uma única responsabilidade. A descrição de **todos** os arqu
 | `petville/ui/pagina_funcionarios.py`, `dialogo_funcionario.py` | Funcionários (só o líder): cadastro, edição, senha nova e troca de líder |
 | `tests/` | Testes de unidade e de integração |
 | `ferramentas/criar_banco.py` | Recria o banco pelo terminal (agenda de exemplo no dia de hoje) |
+| `ferramentas/gerar_executavel.py`, `requirements-executavel.txt` | Gera o `PetVille.exe` com o PyInstaller e confere com `--verificar` |
 | `ferramentas/` (outros) | Prints das telas e gerador de dados fictícios |
 | `.env.example` | Modelo da conexão com o MySQL. O programa cria o `.env` a partir dele (o `.env` fica fora do Git) |
 | `.vscode/` | Tarefas, execução com `F5`, testes e extensões recomendadas |
@@ -194,6 +205,7 @@ O caminho inteiro numa tabela, na ordem em que aconteceu. A explicação de cada
 | Agendamento | 32 | Menu no bloco da agenda: concluir, registrar falta e cancelar no horário certo |
 | Agendamento | 33 | Remarcação: os pets marcados do tutor ganham dia, tosador e horário novos, tudo ou nada |
 | Cadastros | 34 | Editar cliente, pet e funcionário; senha nova; troca de líder numa transação |
+| Entrega | 35 | Executável: um `PetVille.exe` que roda sem o Python, com o `.env` e o log ao lado dele |
 
 ---
 
@@ -561,6 +573,25 @@ Por trás:
 - **Senha nova pelo líder:** ninguém vê a senha de ninguém (ADR 0003); quem esqueceu recebe uma nova.
 - **Testado:** editar cliente (CPF de outro cliente, telefone inválido), editar pet (tutor mantido, nascimento no futuro), senha mantida e redefinida, e-mail repetido, só o líder edita, troca de líder (e erro no meio sem mudar nada), tosador e atendente inativo não viram líder, líder não muda de função, tosador com agendamentos e as janelas (191 testes).
 
+## Parte 10 — Entrega
+
+### Etapa 35 — Executável
+
+**O problema:** para usar o PetVille, o computador da recepção precisava do Python, das bibliotecas e do VS Code. Na recepção, isso é instalação demais e risco de alguém mexer no código sem querer.
+
+**O que foi feito:**
+- `ferramentas/gerar_executavel.py` chama o **PyInstaller** com `--onefile` (um arquivo só), `--windowed` (sem a janela preta do terminal) e o ícone `logo.ico`. A tarefa **PetVille: gerar o executável** instala o PyInstaller (`requirements-executavel.txt`) e roda o script.
+- `petville/recursos.py` lista o que o programa lê do disco (scripts `.sql`, estilo, ícones, fontes e logo). O script usa essa lista no `--add-data`, com o **mesmo caminho** do projeto, então o código acha tudo do mesmo jeito dentro do executável.
+- `config.pasta_do_programa`: no executável, o `.env` e o `petville.log` ficam **na pasta do `.exe`**, e não na pasta temporária onde o executável abre os arquivos internos (que é apagada ao fechar).
+- Sem `.env.example` por perto (no executável só existe o `.exe`), o `.env` da primeira vez sai de um modelo dentro do programa (`instalacao.MODELO_ENV`).
+- **`PetVille --verificar`**: confere, sem abrir janelas, se os arquivos internos existem, se o Qt carrega as fontes, os ícones `.svg`, o logo e a tradução, e como está o MySQL. O script roda essa verificação logo depois de gerar.
+
+**Por quê:**
+- **Um arquivo só** é o mais simples de entregar e atualizar: copiar o `.exe` novo por cima do antigo. O `.env` e o banco ficam fora dele, então atualizar o programa não perde a conexão nem os dados.
+- **A lista de arquivos num lugar só** (`recursos.py`) evita o erro mais comum do PyInstaller: o executável abrir sem o estilo ou sem os ícones porque um `--add-data` ficou de fora. Um teste confere que tudo o que o programa lê está na lista.
+- **O `--verificar`** pega esse tipo de problema na hora de gerar, e não no computador da recepção.
+- **Testado:** pasta do `.env` e do log no executável, todos os arquivos internos na lista, as opções do PyInstaller, o `.env` criado sem o `.env.example` e o `--verificar` (197 testes). O executável foi gerado e aberto no Linux (69 MB): achou todos os arquivos, criou o `petville.log` ao lado dele e ficou na tela de login esperando.
+
 ---
 
 ## Regras do sistema (resumo)
@@ -587,13 +618,14 @@ Por trás:
 | Só o líder mexe em funcionários | `servicos.exigir_lider` |
 | Horário da agenda: 08:00 às 18:00, linhas de 30 min | `petville/config.py` |
 
-## Como continuar (próxima etapa)
+## Ideias para depois do MVP
 
-Todas as telas do MVP funcionam. O que falta é a entrega para a recepção, sem precisar do Python instalado.
+Todas as telas do MVP funcionam e o programa já pode ser entregue como executável. Sugestões para uma próxima versão, seguindo as mesmas camadas (SQL no `repositorio.py`, regra no `servicos.py`, tela em `petville/ui` e um teste para cada regra):
 
-### Etapa 35 — Executável
-
-**O que fazer:** gerar o `.exe` com o PyInstaller (`--windowed`), incluindo `petville/sql/`, `estilo.qss`, `fontes/`, `icones/` e `imagens/` com `--add-data`. O `.env` fica na pasta do executável; para isso, o `config.RAIZ` precisa apontar para a pasta do `.exe` quando o programa estiver empacotado.
+- **Agenda que se atualiza sozinha** (a cada minuto, ou ao voltar para a janela), para dois computadores na recepção ao mesmo tempo. Hoje é preciso trocar de aba ou de dia ([limites conhecidos](docs/08-arquitetura.md#87-limites-conhecidos)).
+- **Horário de funcionamento real:** 08:00 às 18:00 ainda é uma dúvida em aberto com a cliente. Basta mudar `ABERTURA` e `FECHAMENTO` no `config.py`.
+- **Relatórios** para o líder: atendimentos por tosador e faltas por mês.
+- **Instalador** (Inno Setup, por exemplo) com atalho na área de trabalho, no lugar de copiar o `.exe` à mão.
 
 ## Licenças
 

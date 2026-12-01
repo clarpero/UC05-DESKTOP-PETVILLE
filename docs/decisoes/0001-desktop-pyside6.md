@@ -15,5 +15,5 @@ Construir em **Python com PySide6** (Qt Widgets), com o visual do protótipo fei
 - Roda no computador da recepção sem navegador nem servidor web.
 - O Qt Widgets desenha com os recursos do sistema: leve para máquinas antigas.
 - O mesmo código roda no Windows, no Linux e no macOS.
-- Cada computador precisa do Python e das bibliotecas (ou de um executável gerado com PyInstaller, numa próxima etapa).
+- Cada computador precisa do Python e das bibliotecas, ou do executável gerado com o PyInstaller (Etapa 35, ver a [0011](0011-executavel-pyinstaller.md)).
 - Acesso pelo celular fica fora, o que já era uma restrição do MVP.

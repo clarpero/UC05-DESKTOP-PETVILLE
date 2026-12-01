@@ -18,4 +18,4 @@ Existe um risco real: exportar o banco (um *dump* `.sql` com clientes, telefones
 
 - Uma cópia do banco salva na pasta do projeto não entra num commit por acidente.
 - Para versionar um novo script `.sql` do programa, é preciso acrescentar uma exceção (`!petville/sql/novo.sql`) no `.gitignore`.
-- O primeiro `F5` continua criando o banco sozinho, porque os scripts vão junto com o programa (inclusive no futuro executável).
+- O primeiro `F5` continua criando o banco sozinho, porque os scripts vão junto com o programa (inclusive no executável, que leva os scripts dentro dele).

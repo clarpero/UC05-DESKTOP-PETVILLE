@@ -1,0 +1,4 @@
+# Só para gerar o executável (ferramentas/gerar_executavel.py). Para rodar o
+# programa e os testes, basta o requirements.txt.
+-r requirements.txt
+pyinstaller==6.22.3
