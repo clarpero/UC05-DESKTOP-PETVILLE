@@ -26,8 +26,8 @@ Prints do programa funcionando, com os dados fictícios e o relógio parado em 1
 - Linhas de 30 minutos, das 08:00 às 18:00. A faixa do horário atual fica em laranja.
 - Cada bloco mostra o pet, o serviço, o tutor e o **status escrito** (RN05). A cor reforça, mas não é a única informação.
 - **"+ Livre para encaixe"** onde cabe pelo menos 1 hora, só a partir de agora (RF03).
-- **A confirmar hoje:** cartões **agrupados por tutor** (RF09). Leonardo Vieira tem 3 pets: uma ligação confirma os três.
-- **Cancelar** pede o motivo e grava no histórico (RF08, RN04).
+- **A confirmar hoje:** cartões **agrupados por tutor** (RF09). O Leonardo Vieira tem 3 pets, cada um com uma caixa de marcar já marcada: uma ligação confirma os três, e desmarcar um pet deixa ele de fora. **Confirmar**, **Remarcar** e **Cancelar** valem só para os pets marcados.
+- **Cancelar** mostra quais pets vão ser cancelados, pede o motivo e grava no histórico (RF08, RN04).
 - **Mais faltaram · últimos 90 dias** (RF04).
 
 ## Novo agendamento

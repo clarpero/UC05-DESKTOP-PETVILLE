@@ -187,6 +187,7 @@ O caminho inteiro numa tabela, na ordem em que aconteceu. A explicação de cada
 | Ambiente | 28 | Primeira vez: o programa pede a senha e cria o banco sozinho |
 | Ambiente | 29 | Banco de dados só local: scripts dentro do programa e cópias do banco fora do Git |
 | Agendamento | 30 | Cadastro de agendamento: só horários livres, sem choque de horário para o tosador nem para o pet |
+| Agendamento | 31 | Correção: confirmar e cancelar só os pets marcados no cartão do tutor |
 
 ---
 
@@ -479,6 +480,21 @@ Por trás:
 - **O histórico começa na criação:** a primeira linha diz quem agendou, e o agendamento entra direto em "A confirmar hoje".
 - **Testado:** horários livres, choque do tosador, choque do pet, vaga liberada pelo cancelamento, campos inválidos, tosador desativado e a janela completa (133 testes no MySQL 8.0).
 
+### Etapa 31 — Correção: confirmar e cancelar só os pets marcados
+
+**O problema:** no painel "A confirmar hoje", cada cartão junta os pets de um tutor, e **Confirmar**, **Remarcar** e **Cancelar** agiam em **todos** os pets do cartão. Se o tutor confirmava dois pets e desistia do terceiro, não havia como registrar; e cancelar um pet cancelava os três, com o mesmo motivo.
+
+**O que foi feito:**
+- Cada pet do cartão ganhou uma **caixa de marcar**, que já começa marcada. Os três botões agem **só nos pets marcados**.
+- Sem nenhum pet marcado, os botões ficam desligados. Com um agendamento só, o cartão não mostra caixa.
+- O pedido de motivo do cancelamento **lista os pets** que vão ser cancelados.
+- A caixa marcada ganhou o ícone de "visto" (`icones/marcado.svg`), para não depender só da cor.
+
+**Por quê:**
+- **O RF09 pede para mostrar os pets do tutor juntos**, para ninguém esquecer de algum na ligação, e não para obrigar a tratar todos do mesmo jeito. Na primeira versão, eu tinha lido como "tudo ou nada".
+- **Confirmar todos continua sendo um clique**, porque as caixas já vêm marcadas.
+- **Testado:** o cartão envia só os marcados; e, na agenda com o banco de teste, confirmar Belinha e Billy deixa a Nina a confirmar, e cancelar a Nina não mexe nos outros dois (138 testes).
+
 ---
 
 ## Regras do sistema (resumo)
@@ -493,7 +509,7 @@ Por trás:
 | RF03, RF07 Agendar: pet, serviço, tosador e só horários livres | `servicos.horarios_para_agendar`, `servicos.agendar` |
 | RN03 Sem choque de horário para o tosador (nem para o pet) | `repositorio.inserir_agendamento` |
 | RF08, RN04 Cancelar com motivo, nunca apagar | `servicos.cancelar`, `repositorio.mudar_status` |
-| RF09 Agendamentos agrupados por tutor | `servicos.agrupar_por_tutor` |
+| RF09 Agendamentos agrupados por tutor; os botões valem para os pets marcados | `servicos.agrupar_por_tutor`, `CartaoConfirmacao.marcados` |
 | RN05 Status com nome e cor | `formatacao.NOMES_STATUS`, `tema.STATUS` |
 | RN06 Histórico do cliente | `repositorio.historico_do_cliente`, `servicos.texto_do_registro` |
 | Líder único e atendente | banco (`lider_unico`, `CHECK`) e `servicos.cadastrar_funcionario` |
@@ -504,23 +520,17 @@ Por trás:
 
 O que falta, na ordem sugerida, seguindo as mesmas camadas: SQL no `repositorio.py`, regra no `servicos.py`, tela em `petville/ui`, e um teste para cada regra. Os botões de remarcar e editar já estão no lugar e hoje mostram o aviso "próxima etapa".
 
-### Etapa 31 — Correção: confirmar e cancelar só os pets marcados (RF04, RF09)
-
-**O problema:** no painel "A confirmar hoje", cada cartão junta os pets de um tutor, e **Confirmar**, **Cancelar** e **Remarcar** agem em **todos** os pets do cartão. Se o tutor confirma dois pets e desiste do terceiro, não há como registrar.
-
-**O que fazer:** uma caixa de marcar ao lado de cada pet do cartão, já marcada. Os botões agem só nos marcados; o pedido de motivo do cancelamento diz quais pets serão cancelados; sem nenhum marcado, os botões ficam desligados. Teste: o cartão envia só os agendamentos marcados.
-
 ### Etapa 32 — Remarcação em grupo (RF04, RF09)
 
-**O que fazer:** o botão **Remarcar** do cartão do tutor abre todos os pets dele juntos.
+**O que fazer:** o botão **Remarcar** do cartão do tutor abre os pets marcados juntos.
 
-**Onde:** `repositorio.remarcar`. Na mesma transação, o horário antigo vira `remarcado` (com histórico) e o novo é criado apontando para ele em `id_agendamento_origem`. O cartão já entrega a lista de agendamentos do tutor.
+**Onde:** `repositorio.remarcar`. Na mesma transação, o horário antigo vira `remarcado` (com histórico) e o novo é criado apontando para ele em `id_agendamento_origem`. O cartão já entrega os agendamentos marcados do tutor.
 
 ### Etapa 33 — Falta e atendimento concluído
 
-**O que fazer:** clicar num bloco da agenda abre um menu com **Registrar falta** e **Concluir**.
+**O que fazer:** clicar num bloco da agenda abre um menu com **Registrar falta**, **Concluir** e **Cancelar** (hoje só dá para cancelar pelo cartão "A confirmar", ou seja, antes de o agendamento ser confirmado).
 
-**Onde:** novas funções em `servicos.py` usando `repositorio.mudar_status`, como o `confirmar` e o `cancelar` já fazem (agendado ou confirmado → faltou ou concluído).
+**Onde:** novas funções em `servicos.py` usando `repositorio.mudar_status`, como o `confirmar` e o `cancelar` já fazem (agendado ou confirmado → faltou ou concluído). O `cancelar` já aceita agendamentos confirmados.
 
 ### Etapa 34 — Edições e troca de líder
 

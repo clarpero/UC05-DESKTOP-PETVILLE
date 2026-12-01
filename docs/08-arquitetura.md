@@ -101,5 +101,5 @@ Exemplo: **Cancelar** um agendamento na agenda.
 ## 8.6 Limites conhecidos
 
 - **Um computador por vez é o cenário testado.** O MySQL aceita vários, mas a tela não se atualiza sozinha quando outro computador muda a agenda: é preciso trocar de aba ou de dia.
-- **Confirmar e cancelar agem em todos os pets do cartão do tutor.** A correção (só os pets marcados) é a próxima etapa.
+- **Cancelar só pelo cartão "A confirmar":** um agendamento já confirmado ainda não tem botão de cancelar, registrar falta ou concluir. Entra na próxima etapa (menu no bloco da agenda).
 - **Fuso horário:** o programa usa a hora do computador e o banco usa `CURDATE()` só nos dados fictícios. Os dois precisam estar com a data certa.

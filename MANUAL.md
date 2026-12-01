@@ -47,8 +47,11 @@ O agendamento novo aparece na agenda e em **A confirmar hoje** (ou no dia dele),
 À direita fica **A confirmar hoje**: os agendamentos que ainda não foram confirmados, **um cartão por tutor**.
 
 1. Ligue para o telefone do cartão.
-2. Se o tutor confirmar, clique em **Confirmar**. Todos os pets do cartão são confirmados juntos.
-3. Se o tutor desistir, clique em **Cancelar** e escreva o motivo (por exemplo, "Tutor viajou").
+2. Quando o tutor tem mais de um pet no dia, cada pet tem uma **caixa de marcar**, já marcada. **Desmarque** o pet que ficou de fora.
+3. Se o tutor confirmar, clique em **Confirmar**: só os pets marcados são confirmados.
+4. Se o tutor desistir, deixe marcados só os pets que vão ser cancelados, clique em **Cancelar** e escreva o motivo (por exemplo, "Tutor viajou"). A janela mostra quais pets vão ser cancelados.
+
+Exemplo: o tutor confirma a Belinha e o Billy, mas a Nina está doente. Desmarque a Nina e clique em **Confirmar**. A Nina continua no cartão; depois, clique em **Cancelar** para ela, com o motivo "Pet doente".
 
 O agendamento nunca é apagado. O cancelamento fica no histórico do cliente, com o seu nome e o motivo.
 

@@ -12,6 +12,7 @@ from PySide6.QtCore import QLocale, Qt, Signal
 from PySide6.QtGui import QColor, QFont
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QCheckBox,
     QFrame,
     QHBoxLayout,
     QHeaderView,
@@ -84,7 +85,13 @@ def _com_margem(widget):
 
 
 class CartaoConfirmacao(QFrame):
-    """Um tutor com os agendamentos do dia ainda não confirmados (RF09: uma ligação para todos os pets)."""
+    """Um tutor com os agendamentos do dia ainda não confirmados.
+
+    RF09: os pets do mesmo tutor aparecem juntos, para tratar todos numa ligação só.
+    Cada pet tem uma caixa de marcar, já marcada: Confirmar, Remarcar e Cancelar agem
+    só nos pets marcados (o tutor pode confirmar dois pets e desistir do terceiro).
+    Os sinais enviam os agendamentos marcados (dicionários com id, pet, horário...).
+    """
 
     confirmar = Signal(list)
     remarcar = Signal(list)
@@ -93,14 +100,15 @@ class CartaoConfirmacao(QFrame):
     def __init__(self, grupo):
         super().__init__()
         self.setProperty("cartao_confirmacao", True)
-        ids = [item["id_agendamento"] for item in grupo["itens"]]
+        self.itens = grupo["itens"]
+        self.caixas = {}  # id_agendamento -> caixa de marcar (só quando há mais de um agendamento)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(12, 12, 12, 12)
         layout.setSpacing(6)
 
         topo = QHBoxLayout()
         topo.addWidget(TextoCortado(grupo["tutor"], "subsecao"), 1)
-        pets = len({item["pet"] for item in grupo["itens"]})
+        pets = len({item["pet"] for item in self.itens})
         if pets > 1:
             topo.addWidget(Etiqueta(f"{pets} pets"))
         layout.addLayout(topo)
@@ -114,20 +122,49 @@ class CartaoConfirmacao(QFrame):
         telefone.addStretch()
         layout.addLayout(telefone)
 
-        for item in grupo["itens"]:
+        varios = len(self.itens) > 1
+        for item in self.itens:
             texto = (f"{formatacao.hora(item['data_hora_inicio'])} · {item['pet']} · {item['servico']} · "
                      f"{formatacao.primeiro_nome(item['profissional'])}")
-            layout.addWidget(TextoCortado(texto))
+            linha = QHBoxLayout()
+            linha.setSpacing(8)
+            if varios:
+                caixa = QCheckBox()
+                caixa.setChecked(True)
+                caixa.setToolTip("Desmarque o pet que o tutor não confirmou")
+                caixa.setAccessibleName(texto)
+                caixa.setCursor(Qt.CursorShape.PointingHandCursor)
+                caixa.toggled.connect(self._atualizar_botoes)
+                self.caixas[item["id_agendamento"]] = caixa
+                linha.addWidget(caixa)
+            linha.addWidget(TextoCortado(texto), 1)
+            layout.addLayout(linha)
+        if varios:
+            layout.addWidget(rotulo("Os botões valem para os pets marcados.", "ajuda"))
 
         acoes = QHBoxLayout()
         acoes.setSpacing(6)
-        for texto, tipo, sinal in (("Confirmar", "primario", self.confirmar), ("Remarcar", "secundario", self.remarcar),
-                                   ("Cancelar", "perigo", self.cancelar)):
+        self.botoes = {}
+        for nome, texto, tipo, sinal in (("confirmar", "Confirmar", "primario", self.confirmar),
+                                         ("remarcar", "Remarcar", "secundario", self.remarcar),
+                                         ("cancelar", "Cancelar", "perigo", self.cancelar)):
             b = botao(texto, tipo, "pequeno")
-            b.clicked.connect(lambda _=False, s=sinal: s.emit(ids))
+            b.clicked.connect(lambda _=False, s=sinal: s.emit(self.marcados()))
+            self.botoes[nome] = b
             acoes.addWidget(b)
         acoes.addStretch()
         layout.addLayout(acoes)
+
+    def marcados(self):
+        """Os agendamentos marcados. Com um só no cartão, é ele."""
+        if not self.caixas:
+            return list(self.itens)
+        return [item for item in self.itens if self.caixas[item["id_agendamento"]].isChecked()]
+
+    def _atualizar_botoes(self):
+        algum = bool(self.marcados())
+        for b in self.botoes.values():
+            b.setEnabled(algum)
 
 
 class PaginaAgenda(QWidget):
@@ -344,7 +381,7 @@ class PaginaAgenda(QWidget):
         for grupo in grupos:
             cartao = CartaoConfirmacao(grupo)
             cartao.confirmar.connect(self.confirmar)
-            cartao.remarcar.connect(lambda _ids: aviso_proxima_etapa(self, "A remarcação (RF09)"))
+            cartao.remarcar.connect(lambda _itens: aviso_proxima_etapa(self, "A remarcação (RF09)"))
             cartao.cancelar.connect(self.cancelar)
             self.lay_cartoes.addWidget(cartao)
         self.lay_cartoes.addStretch()
@@ -370,21 +407,27 @@ class PaginaAgenda(QWidget):
             self.dia = dialogo.dia  # mostra o dia em que o agendamento foi feito
             self.atualizar()
 
-    def confirmar(self, ids):
+    def confirmar(self, itens):
+        """RF04: confirma só os agendamentos marcados no cartão do tutor."""
         try:
-            servicos.confirmar(self.conn, ids, self.funcionario)
+            servicos.confirmar(self.conn, [item["id_agendamento"] for item in itens], self.funcionario)
         except Exception as erro:
             mostrar_erro(self, erro)
         self.atualizar()
 
-    def cancelar(self, ids):
+    def cancelar(self, itens):
+        """RF08 e RN04: cancela só os marcados, com motivo; nada é apagado."""
+        lista = "\n".join(f"• {formatacao.hora(item['data_hora_inicio'])} · {item['pet']} · {item['servico']}"
+                          for item in itens)
+        titulo = "Cancelar agendamento" if len(itens) == 1 else f"Cancelar {len(itens)} agendamentos"
         motivo, ok = QInputDialog.getText(
-            self, "Cancelar agendamento",
-            "O agendamento não é apagado: ele fica no histórico como cancelado.\nMotivo do cancelamento:")
+            self, titulo,
+            f"Vai ser cancelado:\n{lista}\n\nO agendamento não é apagado: fica no histórico do cliente "
+            "como cancelado.\nMotivo do cancelamento:")
         if not ok:
             return
         try:
-            servicos.cancelar(self.conn, ids, motivo, self.funcionario)
+            servicos.cancelar(self.conn, [item["id_agendamento"] for item in itens], motivo, self.funcionario)
         except ErroPetVille as erro:
             mostrar_erro(self, erro)
             return

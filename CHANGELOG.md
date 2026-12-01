@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.3.1] - 2026-12-01
+
+### Corrigido
+- "A confirmar hoje": **Confirmar**, **Remarcar** e **Cancelar** agiam em todos os pets do cartão do
+  tutor. Agora cada pet tem uma caixa de marcar (já marcada) e os botões valem só para os marcados.
+  Sem nenhum marcado, os botões ficam desligados; o cancelamento lista os pets que vão ser cancelados.
+- A caixa de marcar ganhou o ícone de "visto" (`icones/marcado.svg`), para não depender só da cor.
+
+### Adicionado
+- Testes do cartão e da agenda confirmando dois pets e cancelando o terceiro (138 no total).
+
 ## [1.3.0] - 2026-12-01
 
 ### Adicionado

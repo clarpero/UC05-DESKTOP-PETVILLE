@@ -89,7 +89,7 @@ Eles **não são o banco**: o banco fica no MySQL do computador e nunca vai para
 | `dialogo_conexao.py` | **Janela "Conexão com o MySQL"**, que aparece na primeira vez (ou se a senha guardada parar de funcionar). Só grava a senha quando o MySQL aceita |
 | `login.py` | **Tela de login** (e-mail e senha, até 5 tentativas) |
 | `janela_principal.py` | **Janela principal:** cabeçalho com o logo, as abas, a busca e o usuário, e a área onde cada página aparece |
-| `pagina_agenda.py` | **Aba Agenda:** uma coluna por tosador, horários livres, "A confirmar hoje" (Confirmar e Cancelar) e "Mais faltaram". Os botões "+ Novo agendamento" e "+ Livre para encaixe" abrem a janela de agendamento |
+| `pagina_agenda.py` | **Aba Agenda:** uma coluna por tosador, horários livres, "A confirmar hoje" (um cartão por tutor, com uma caixa por pet: Confirmar e Cancelar valem só para os marcados) e "Mais faltaram". Os botões "+ Novo agendamento" e "+ Livre para encaixe" abrem a janela de agendamento |
 | `dialogo_agendamento.py` | **Janela "Novo agendamento":** busca o cliente, escolhe pet, serviço, tosador e dia, e mostra só os horários livres. Abre vazia, com o cliente (pela ficha) ou com o tosador e o horário (pelo encaixe) |
 | `pagina_clientes.py` | **Aba Clientes:** lista com o resultado da busca e a ficha do cliente (pets, faltas e histórico). O "+ Novo agendamento" da ficha abre a janela já com o cliente |
 | `dialogo_cliente.py` | **Janelas "Novo cliente"** (tutor com um ou mais pets) e **"Novo pet"** |
@@ -99,7 +99,7 @@ Eles **não são o banco**: o banco fica no MySQL do computador e nunca vai para
 | Pasta | O que tem |
 |---|---|
 | `fontes/` | A fonte **Nunito** em 4 pesos (`.ttf`) e a licença dela (`OFL.txt`). Vai junto com o programa para não depender da fonte instalada no computador |
-| `icones/` | Ícones `.svg`: busca, olho aberto e fechado (senha), telefone e as setas da agenda |
+| `icones/` | Ícones `.svg`: busca, olho aberto e fechado (senha), telefone, as setas da agenda e o "visto" da caixa de marcar |
 | `imagens/` | O logo da PetVille (`logo.png`), recortado do protótipo do Figma |
 
 ---
@@ -127,12 +127,13 @@ Rodam com o `pytest` (aba Testes do VS Code). Cada arquivo testa uma parte do pr
 | `test_formatacao.py` | Telefone, CPF mascarado, iniciais, horas e idade |
 | `test_seguranca.py` | Senhas: o resumo confere com a senha certa e nunca guarda a senha |
 | `test_servicos.py` | Regras sem banco: horários livres na agenda e para agendar (de 30 em 30 min, sem cruzar outro atendimento), agrupar por tutor, texto do histórico e quem pode ser desativado |
-| `test_tema.py` | O estilo não tem marcador sobrando, os ícones existem e o contraste das cores é suficiente para leitura |
+| `test_tema.py` | O estilo não tem marcador sobrando, os ícones existem (inclusive o "visto") e o contraste das cores é suficiente para leitura |
 | `test_config.py` | Leitura do `.env` e dos scripts `.sql` |
 | `test_ferramentas.py` | A ferramenta de recriar o banco: pede a senha de novo quando erra, desiste depois de 3 tentativas, não apaga nada se você cancelar e cria o banco completo |
 | `test_instalacao.py` | A primeira execução: cada erro do MySQL vira a situação certa (senha, banco, servidor), o `.env` é gravado sem perder as outras linhas, e banco inexistente ou vazio é reconhecido |
 | `test_primeira_vez.py` | A janela de conexão (senha errada não fecha nem grava; MySQL desligado avisa) e o programa criando o banco sozinho |
 | `test_integracao.py` | **Regras no banco de verdade:** login, confirmar e cancelar com histórico, busca, cadastro de cliente, CPF repetido, líder único, desativar funcionário e o **agendamento** (horário livre aceito, choque do tosador e do pet recusado, cancelamento liberando a vaga, campos inválidos) |
+| `test_tela_confirmacao.py` | O cartão "A confirmar hoje": começa com todos marcados, envia só os pets marcados, desliga os botões sem nenhum marcado, e na agenda confirma dois pets e cancela o terceiro sem mexer nos outros |
 | `test_tela_agendamento.py` | A janela "Novo agendamento": encaixe já com o tosador e o horário, agendamento completo pela janela, aviso sem cliente e sem horário livre |
 
 ---

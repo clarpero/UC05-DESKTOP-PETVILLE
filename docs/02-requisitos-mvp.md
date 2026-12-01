@@ -126,7 +126,7 @@ Vieram do e-mail da Sprint 02 ("apenas uma pessoa costuma ficar responsável pel
 | RF05, RN03 | Pronto | Uma coluna por tosador; ao agendar, o choque de horário é conferido para o tosador e para o pet, numa transação |
 | RF07 | Pronto | Serviço escolhido ao agendar (Banho, Tosa, Banho + tosa), com a duração de cada um |
 | RF08, RN04 | Pronto | Cancelar pede o motivo e grava no histórico; não existe "apagar" |
-| RF09 | Pronto na confirmação | Cartões agrupados por tutor. Correção na próxima etapa: confirmar e cancelar só os pets marcados |
+| RF09 | Pronto na confirmação | Cartões agrupados por tutor, com uma caixa por pet: confirmar e cancelar valem só para os pets marcados |
 | RN05 | Pronto | Cores e nomes de status na agenda e no histórico |
 | RN06 | Pronto | Histórico de atendimentos na ficha do cliente |
 | Login e funcionários | Pronto | Tela de login e aba Funcionários (só para o líder) |

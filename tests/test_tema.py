@@ -13,7 +13,7 @@ def test_estilo_nao_tem_marcador_sobrando():
 
 
 def test_icones_usados_existem():
-    for nome in ("busca", "olho", "olho_fechado", "telefone", "seta_esquerda", "seta_direita"):
+    for nome in ("busca", "olho", "olho_fechado", "telefone", "seta_esquerda", "seta_direita", "marcado"):
         assert (PASTA_ICONES / f"{nome}.svg").exists(), nome
 
 

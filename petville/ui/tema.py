@@ -9,7 +9,7 @@ from string import Template
 
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QPalette
 
-from petville.ui import ARQUIVO_ESTILO, PASTA_FONTES
+from petville.ui import ARQUIVO_ESTILO, PASTA_FONTES, PASTA_ICONES
 
 TOKENS = {
     "marrom_900": "#4A2A12",   # texto principal
@@ -44,6 +44,7 @@ STATUS = {
 def valores():
     """Todos os marcadores que o estilo.qss pode usar."""
     tudo = dict(TOKENS)
+    tudo["pasta_icones"] = PASTA_ICONES.as_posix()  # para as imagens do QSS (o "visto" da caixa de marcar)
     for status, cores in STATUS.items():
         for parte, cor in cores.items():
             tudo[f"{status}_{parte}"] = cor
