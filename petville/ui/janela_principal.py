@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMainWindow,
+    QMessageBox,
     QPushButton,
     QStackedWidget,
     QVBoxLayout,
@@ -40,6 +41,7 @@ class JanelaPrincipal(QMainWindow):
         self.paginas_lista = [self.agenda, self.clientes]
         if funcionario["lider"]:
             self.funcionarios = PaginaFuncionarios(conn, funcionario)
+            self.funcionarios.lideranca_passada.connect(self.lideranca_passada)
             self.paginas_lista.append(self.funcionarios)
 
         central = QWidget()
@@ -126,6 +128,13 @@ class JanelaPrincipal(QMainWindow):
     def buscar_por(self, termo):
         self.busca.setText(termo)
         self.buscar()
+
+    def lideranca_passada(self, novo_lider):
+        """Quem passou a liderança perde a aba Funcionários: volta para o login com o acesso novo."""
+        QMessageBox.information(self, "Liderança passada",
+                                f"{novo_lider} agora é o líder da recepção. Você continua como atendente.\n\n"
+                                "Entre de novo para continuar.")
+        self.sair()
 
     def sair(self):
         self.saiu = True

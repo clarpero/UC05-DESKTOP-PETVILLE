@@ -179,6 +179,16 @@ def main():
     sobrepor(funcionarios, com_barra_de_titulo(imagem, "Novo funcionário", maximizar=False)).save(
         str(SAIDA / "06-novo-funcionario.png"))
     dialogo.close()
+
+    # editar funcionário: a líder passa a liderança para a Patrícia
+    patricia = db.consultar_um(conn, "SELECT id_funcionario, nome, funcao, email, lider, ativo FROM funcionario "
+                                     "WHERE email = 'patricia.gomes@example.com'")
+    dialogo = DialogoFuncionario(conn, lider, janela, alvo=patricia)
+    dialogo.lider.setChecked(True)
+    imagem = capturar(dialogo, app)
+    sobrepor(funcionarios, com_barra_de_titulo(imagem, "Editar funcionário", maximizar=False)).save(
+        str(SAIDA / "10-editar-funcionario.png"))
+    dialogo.close()
     janela.close()
     print(f"Prints salvos em {SAIDA}")
 

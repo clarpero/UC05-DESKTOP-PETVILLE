@@ -93,6 +93,8 @@ Clique no cliente da lista para ver a ficha:
 
 Para voltar à lista completa, clique em **Limpar busca**.
 
+**Corrigir um cadastro:** na ficha, **Editar dados** muda o nome, o telefone, o CPF e o e-mail do tutor. Cada pet tem o seu **Editar** (nome, espécie, porte, raça e nascimento). O pet continua com o mesmo tutor.
+
 ## 8. Cadastrar um cliente novo
 
 1. Na aba **Clientes**, clique em **+ Novo cliente**.
@@ -108,9 +110,15 @@ Para adicionar um pet a um cliente que já existe, abra a ficha e clique em **+ 
 A aba **Funcionários** só aparece para o líder.
 
 - **+ Novo funcionário:** nome, e-mail de acesso, função e uma senha inicial (mínimo de 8 caracteres). Entregue a senha pessoalmente.
-- **Desativar:** a pessoa perde o acesso, mas tudo o que ela fez continua no histórico. Ninguém é excluído.
+- **Editar:** muda nome, e-mail e função. **Quem esqueceu a senha:** escreva uma senha nova em **Nova senha** e entregue pessoalmente. Em branco, a senha continua a mesma.
+- **Desativar:** a pessoa perde o acesso, mas tudo o que ela fez continua no histórico. Ninguém é excluído. Um tosador com horários marcados só sai depois que esses horários forem remarcados para outro tosador, concluídos ou marcados como falta.
 - **Reativar:** devolve o acesso.
 - Só pode haver **um líder**, e ele precisa ser atendente. O líder e você mesmo não podem ser desativados.
+
+**Passar a liderança** (por exemplo, nas férias do líder):
+1. Clique em **Editar** no cadastro do atendente que vai ser o novo líder.
+2. Marque **Líder da recepção**. A janela mostra de quem para quem a liderança passa.
+3. Clique em **Salvar alterações**. Você continua como atendente e volta para a tela de entrada; a aba Funcionários passa a aparecer só para o novo líder.
 
 ## 10. O que fazer em cada mensagem
 
@@ -133,7 +141,9 @@ A aba **Funcionários** só aparece para o líder.
 | Escolha o horário novo de (pet). | Na janela **Remarcar**, falta clicar no horário desse pet. |
 | Os horários novos de (pet) e (pet) se cruzam. | Os dois ficaram com o mesmo tosador (ou é o mesmo pet) em horários que se encostam. Escolha outro horário para um deles. |
 | Um dos agendamentos já foi atendido, cancelado ou remarcado. Nada foi alterado. | Outra pessoa mexeu nesse agendamento enquanto a janela estava aberta. Feche a janela e confira a agenda. |
-| ... entra na próxima etapa do projeto. | A função ainda não está pronta nesta versão. Use o caderno só para esse caso, por enquanto. |
+| (tosador) tem ... agendamentos em aberto ... | Remarque os horários desse tosador para outro, conclua os atendimentos ou registre as faltas. Depois, tente de novo. |
+| A nova senha precisa ter pelo menos 8 caracteres. | Escreva uma senha maior, ou deixe o campo em branco para manter a senha atual. |
+| Só pode haver um líder, e ele precisa ser um atendente ativo. | O novo líder precisa ser atendente e estar ativo. Reative o cadastro ou escolha outro atendente. |
 | O MySQL não respondeu em localhost:3306. | O MySQL está desligado. Ligue o serviço do MySQL (ou peça ao suporte) e abra o programa de novo. |
 | Usuário ou senha incorretos. (janela Conexão com o MySQL) | A senha do **MySQL** foi digitada errada. Digite de novo. Não é a sua senha de entrada no PetVille. |
 | O MySQL recusou o usuário ou a senha guardados. | A senha do MySQL mudou. Digite a nova na janela que abriu. |

@@ -113,10 +113,14 @@ def pet(dados, hoje, prefixo=""):
     }
 
 
-def funcionario(dados):
+def funcionario(dados, senha_obrigatoria=True):
+    """Cadastro: a senha inicial é obrigatória. Edição: vazia mantém a senha; preenchida, redefine."""
     senha = dados.get("senha") or ""
-    if len(senha) < SENHA_MINIMA:
+    if senha_obrigatoria and len(senha) < SENHA_MINIMA:
         raise ErroValidacao("senha", f"A senha inicial precisa ter pelo menos {SENHA_MINIMA} caracteres.")
+    if not senha_obrigatoria and senha and len(senha) < SENHA_MINIMA:
+        raise ErroValidacao("senha", f"A nova senha precisa ter pelo menos {SENHA_MINIMA} caracteres. "
+                                     "Deixe em branco para manter a senha atual.")
     return {
         "nome": obrigatorio(dados.get("nome"), "nome", "Nome completo"),
         "email": email(dados.get("email"), exigido=True),

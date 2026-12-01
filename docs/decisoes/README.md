@@ -13,3 +13,4 @@ Cada arquivo registra uma decisão importante do projeto: o contexto, o que foi 
 | [0007](0007-mysql-e-vscode-sem-xampp.md) | MySQL instalado e VS Code no lugar do XAMPP | Aceita (complementada pela 0008) |
 | [0008](0008-banco-criado-na-primeira-execucao.md) | O programa pede a senha e cria o banco na primeira execução | Aceita |
 | [0009](0009-banco-de-dados-local.md) | Banco de dados só local; scripts dentro do programa | Aceita |
+| [0010](0010-troca-de-lider.md) | Troca de líder pelo "Editar", numa transação; quem passa a liderança volta para o login | Aceita |

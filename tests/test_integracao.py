@@ -57,10 +57,10 @@ def test_login_com_senha_errada(conn):
 
 
 def test_funcionario_desativado_nao_entra(conn, lider):
-    tosador = repositorio.funcionario_por_email(conn, "renato.sousa@example.com")
-    servicos.desativar_funcionario(conn, tosador, lider)
+    veterinaria = repositorio.funcionario_por_email(conn, "camila.araujo@example.com")
+    servicos.desativar_funcionario(conn, veterinaria, lider)
     with pytest.raises(ErroAcesso):
-        servicos.entrar(conn, "renato.sousa@example.com", SENHA)
+        servicos.entrar(conn, "camila.araujo@example.com", SENHA)
 
 
 # ---------------------------------------------------------------- agenda
@@ -230,14 +230,29 @@ def test_lider_e_o_proprio_usuario_nao_sao_desativados(conn, lider, atendente):
                                        {**lider, "id_funcionario": 0})
 
 
+def _tosador_novo(conn, lider):
+    """Um tosador sem nenhum agendamento (os da equipe de exemplo têm horários hoje)."""
+    servicos.cadastrar_funcionario(conn, _novo(nome="Diego Lima", email="diego.lima@example.com",
+                                               funcao="tosador"), lider)
+    return repositorio.funcionario_por_email(conn, "diego.lima@example.com")
+
+
 def test_desativar_e_reativar_mantem_o_cadastro(conn, lider):
+    tosador = _tosador_novo(conn, lider)
     total = len(servicos.listar_funcionarios(conn))
-    tosador = repositorio.funcionario_por_email(conn, "joao.batista@example.com")
     servicos.desativar_funcionario(conn, tosador, lider)
     assert len(servicos.listar_funcionarios(conn)) == total
     nomes_agenda = [t["nome"] for t in repositorio.tosadores_ativos(conn)]
-    assert "João Batista" not in nomes_agenda
+    assert "Diego Lima" not in nomes_agenda
     servicos.reativar_funcionario(conn, tosador, lider)
+    assert "Diego Lima" in [t["nome"] for t in repositorio.tosadores_ativos(conn)]
+
+
+def test_tosador_com_agendamentos_em_aberto_nao_e_desativado(conn, lider):
+    """Os horários dele sumiriam da agenda (uma coluna por tosador ativo) e ficariam sem ninguém."""
+    joao = repositorio.funcionario_por_email(conn, "joao.batista@example.com")
+    with pytest.raises(ErroRegra, match="em aberto"):
+        servicos.desativar_funcionario(conn, joao, lider)
     assert "João Batista" in [t["nome"] for t in repositorio.tosadores_ativos(conn)]
 
 
@@ -346,12 +361,12 @@ def test_dados_invalidos_apontam_o_campo(conn, atendente, ajuste, campo):
 
 
 def test_tosador_desativado_nao_recebe_agendamento(conn, lider, atendente):
-    aline = repositorio.funcionario_por_email(conn, "aline.ferreira@example.com")
-    servicos.desativar_funcionario(conn, aline, lider)
+    tosador = _tosador_novo(conn, lider)
+    servicos.desativar_funcionario(conn, tosador, lider)
     pet = _pet_livre_hoje(conn)
     with pytest.raises(ErroValidacao) as erro:
         servicos.agendar(conn, {"id_pet": pet["id_pet"], "id_servico": _servico(conn, "Banho"),
-                                "id_profissional": aline["id_funcionario"], "inicio": _inicio(16)},
+                                "id_profissional": tosador["id_funcionario"], "inicio": _inicio(16)},
                          atendente, _agora())
     assert erro.value.campo == "profissional"
 

@@ -92,10 +92,10 @@ Eles **não são o banco**: o banco fica no MySQL do computador e nunca vai para
 | `pagina_agenda.py` | **Aba Agenda:** uma coluna por tosador, horários livres, "A confirmar hoje" (um cartão por tutor, com uma caixa por pet: Confirmar e Cancelar valem só para os marcados) e "Mais faltaram". Os botões "+ Novo agendamento" e "+ Livre para encaixe" abrem a janela de agendamento. Clicar num bloco abre o menu com concluir, registrar falta, confirmar, remarcar e cancelar. O "Remarcar" (do cartão e do menu) abre a janela de remarcação |
 | `dialogo_agendamento.py` | **Janela "Novo agendamento":** busca o cliente, escolhe pet, serviço, tosador e dia, e mostra só os horários livres. Abre vazia, com o cliente (pela ficha) ou com o tosador e o horário (pelo encaixe) |
 | `dialogo_remarcacao.py` | **Janela "Remarcar":** um dia novo e, para cada pet marcado, o tosador e o horário. Os horários antigos contam como livres, e o horário escolhido para um pet some da lista do outro. Grava tudo junto ou nada |
-| `pagina_clientes.py` | **Aba Clientes:** lista com o resultado da busca e a ficha do cliente (pets, faltas e histórico). O "+ Novo agendamento" da ficha abre a janela já com o cliente |
-| `dialogo_cliente.py` | **Janelas "Novo cliente"** (tutor com um ou mais pets) e **"Novo pet"** |
-| `pagina_funcionarios.py` | **Aba Funcionários** (só o líder vê): lista com filtros, Desativar e Reativar |
-| `dialogo_funcionario.py` | **Janela "Novo funcionário"** |
+| `pagina_clientes.py` | **Aba Clientes:** lista com o resultado da busca e a ficha do cliente (pets, faltas e histórico). O "+ Novo agendamento" da ficha abre a janela já com o cliente; "Editar dados" e o "Editar" de cada pet abrem as janelas de edição |
+| `dialogo_cliente.py` | **Janelas "Novo cliente"** (tutor com um ou mais pets) e **"Novo pet"**. As mesmas janelas, já preenchidas, servem para **editar** o cliente e o pet |
+| `pagina_funcionarios.py` | **Aba Funcionários** (só o líder vê): lista com filtros, Editar, Desativar e Reativar. Avisa a janela principal quando a liderança passa para outra pessoa |
+| `dialogo_funcionario.py` | **Janelas "Novo funcionário" e "Editar funcionário"**: na edição, a senha em branco mantém a atual, e marcar "Líder da recepção" num atendente passa a liderança |
 
 | Pasta | O que tem |
 |---|---|
@@ -133,10 +133,11 @@ Rodam com o `pytest` (aba Testes do VS Code). Cada arquivo testa uma parte do pr
 | `test_ferramentas.py` | A ferramenta de recriar o banco: pede a senha de novo quando erra, desiste depois de 3 tentativas, não apaga nada se você cancelar e cria o banco completo |
 | `test_instalacao.py` | A primeira execução: cada erro do MySQL vira a situação certa (senha, banco, servidor), o `.env` é gravado sem perder as outras linhas, e banco inexistente ou vazio é reconhecido |
 | `test_primeira_vez.py` | A janela de conexão (senha errada não fecha nem grava; MySQL desligado avisa) e o programa criando o banco sozinho |
-| `test_integracao.py` | **Regras no banco de verdade:** login, confirmar e cancelar com histórico, busca, cadastro de cliente, CPF repetido, líder único, desativar funcionário e o **agendamento** (horário livre aceito, choque do tosador e do pet recusado, cancelamento liberando a vaga, campos inválidos), e falta, concluído e cancelamento no horário certo |
+| `test_integracao.py` | **Regras no banco de verdade:** login, confirmar e cancelar com histórico, busca, cadastro de cliente, CPF repetido, líder único, desativar funcionário (tosador com agendamentos em aberto não sai) e o **agendamento** (horário livre aceito, choque do tosador e do pet recusado, cancelamento liberando a vaga, campos inválidos), e falta, concluído e cancelamento no horário certo |
 | `test_tela_agenda.py` | O menu do bloco da agenda: ações antes e depois do horário, falta (com a pergunta antes), concluir, cancelar um confirmado e remarcar (a agenda vai para o dia novo) |
 | `test_tela_confirmacao.py` | O cartão "A confirmar hoje": começa com todos marcados, envia só os pets marcados, desliga os botões sem nenhum marcado, e na agenda confirma dois pets e cancela o terceiro sem mexer nos outros |
 | `test_tela_agendamento.py` | A janela "Novo agendamento": encaixe já com o tosador e o horário, agendamento completo pela janela, aviso sem cliente e sem horário livre |
+| `test_edicoes.py` | **Edições e troca de líder:** cliente (CPF de outro, telefone inválido), pet (tutor mantido), senha mantida e redefinida, e-mail repetido, só o líder edita, passar a liderança (e um erro no meio que desfaz tudo), quem não pode ser líder, e as janelas já preenchidas |
 | `test_remarcacao.py` | **Remarcação** no banco e na janela: os três pets de um tutor para amanhã (antigo como remarcado, novo apontando para ele), horário antigo livre, troca de tosadores, horários novos que se cruzam, choque com outro atendimento sem mudar nenhum, horário que já começou ou já passou, e a janela tirando o horário escolhido para o outro pet |
 
 ---
@@ -154,7 +155,7 @@ Rodam com o `pytest` (aba Testes do VS Code). Cada arquivo testa uma parte do pr
 | `06-desktop-pyside6.md` | Por que desktop com PySide6 e como cada parte do Figma virou um componente do Qt |
 | `07-telas.md` | Prints do programa funcionando, tela por tela |
 | `08-arquitetura.md` | As camadas do programa e as boas práticas usadas |
-| `decisoes/` | **Registro de decisões:** um arquivo por decisão importante (contexto, decisão e consequências), de 0001 a 0009, com um índice no `README.md` da pasta |
+| `decisoes/` | **Registro de decisões:** um arquivo por decisão importante (contexto, decisão e consequências), de 0001 a 0010, com um índice no `README.md` da pasta |
 | `imagens/figma/` | Imagens do protótipo no Figma |
 | `imagens/telas/` | Prints do programa, gerados pelo `capturar_telas.py` |
 

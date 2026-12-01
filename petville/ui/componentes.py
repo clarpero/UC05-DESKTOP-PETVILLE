@@ -353,10 +353,6 @@ class JanelaFormulario(QDialog):
         raise NotImplementedError
 
 
-def aviso_proxima_etapa(pai, recurso):
-    QMessageBox.information(pai, "Próxima etapa", f"{recurso} entra na próxima etapa do projeto.")
-
-
 def mostrar_erro(pai, erro):
     """Erros previstos mostram a mensagem; os inesperados vão para o log."""
     if isinstance(erro, ErroPetVille):

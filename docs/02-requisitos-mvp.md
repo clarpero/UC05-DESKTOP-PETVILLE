@@ -128,4 +128,5 @@ Vieram do e-mail da Sprint 02 ("apenas uma pessoa costuma ficar responsável pel
 | RF09 | Pronto | Cartões agrupados por tutor, com uma caixa por pet: confirmar, remarcar e cancelar valem só para os pets marcados. A remarcação mostra os pets marcados juntos e grava todos ou nenhum |
 | RN05 | Pronto | Cores e nomes de status na agenda e no histórico |
 | RN06 | Pronto | Histórico de atendimentos na ficha do cliente |
-| Login e funcionários | Pronto | Tela de login e aba Funcionários (só para o líder) |
+| Login e funcionários | Pronto | Tela de login e aba Funcionários (só para o líder): cadastrar, editar, senha nova, desativar, reativar e passar a liderança |
+| Edição de cliente e pet | Pronto | **Editar dados** e **Editar** de cada pet, na ficha, com as mesmas regras do cadastro |

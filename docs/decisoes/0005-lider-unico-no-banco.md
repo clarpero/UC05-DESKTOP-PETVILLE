@@ -23,5 +23,5 @@ O `servicos.py` confere a mesma regra antes de gravar, para mostrar uma mensagem
 ## Consequências
 
 - Dois testes de integração gravam direto no banco e confirmam que ele recusa.
-- Trocar de líder exige duas mudanças na mesma transação (tirar do atual, dar ao novo). Fica para a próxima etapa, no "Editar".
+- Trocar de líder exige duas mudanças na mesma transação (tirar do atual, dar ao novo). Feito na Etapa 34, no "Editar" (ver a [0010](0010-troca-de-lider.md)).
 - O `CHECK` só é respeitado a partir do MySQL 8.0.16 e do MariaDB 10.2. O projeto usa o MySQL 8.

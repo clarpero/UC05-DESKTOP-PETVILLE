@@ -22,7 +22,6 @@ from petville.ui.componentes import (
     Etiqueta,
     LinhaCliente,
     TextoCortado,
-    aviso_proxima_etapa,
     botao,
     etiqueta_status,
     limpar_layout,
@@ -208,7 +207,7 @@ class PaginaClientes(QWidget):
         nome.addLayout(etiquetas)
         topo.addLayout(nome, 1)
         editar = botao("Editar dados", "secundario")
-        editar.clicked.connect(lambda: aviso_proxima_etapa(self, "A edição dos dados do cliente"))
+        editar.clicked.connect(lambda: self.editar_cliente(cliente))
         agendar = botao("+ Novo agendamento")
         agendar.clicked.connect(lambda: self.novo_agendamento(cliente))
         topo.addWidget(editar)
@@ -234,7 +233,7 @@ class PaginaClientes(QWidget):
         grade.setSpacing(12)
         colunas = max(1, min(4, len(ficha["pets"])))
         for i, pet in enumerate(ficha["pets"]):
-            grade.addWidget(CartaoPet(pet, lambda: aviso_proxima_etapa(self, "A edição do pet")), i // 4, i % 4)
+            grade.addWidget(CartaoPet(pet, lambda _=False, p=pet: self.editar_pet(cliente, p)), i // 4, i % 4)
         for c in range(colunas):
             grade.setColumnStretch(c, 1)
         if not ficha["pets"]:
@@ -300,4 +299,18 @@ class PaginaClientes(QWidget):
     def adicionar_pet(self, cliente):
         if DialogoPet(self.conn, cliente, self).exec():
             self.mostrar_cliente(cliente["id_cliente"])
+            self._preencher_lista()
+
+    def editar_cliente(self, cliente):
+        """RF06: os dados do tutor. A lista e a ficha mostram o que mudou."""
+        dialogo = DialogoCliente(self.conn, self, cliente=cliente)
+        if dialogo.exec():
+            self.id_selecionado = cliente["id_cliente"]
+            self._preencher_lista()
+            if all(linha["id_cliente"] != cliente["id_cliente"] for linha in self.linhas):
+                self.pedir_busca.emit(dialogo.nome_cliente)  # o nome mudou e saiu da busca atual
+
+    def editar_pet(self, cliente, pet):
+        if DialogoPet(self.conn, cliente, self, pet=pet).exec():
+            self.id_selecionado = cliente["id_cliente"]
             self._preencher_lista()

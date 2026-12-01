@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.6.0] - 2026-12-01
+
+### Adicionado
+- **Editar dados** do cliente e **Editar** de cada pet, na ficha: as janelas de cadastro já
+  preenchidas, com as mesmas regras (`servicos.editar_cliente`, `servicos.editar_pet`).
+- **Editar funcionário** (só o líder): nome, e-mail, função e **nova senha** opcional, para quem
+  esqueceu (`servicos.editar_funcionario`).
+- **Troca de líder:** marcar "Líder da recepção" num atendente ativo passa a liderança.
+  `repositorio.atualizar_funcionario` tira o líder atual e marca o novo na mesma transação; quem
+  passou a liderança volta para o login. Decisão registrada na ADR 0010.
+- Print `docs/imagens/telas/10-editar-funcionario.png`; seções no manual.
+- Testes das edições e da troca de líder: 191 no total.
+
+### Alterado
+- Tosador com agendamentos em aberto (agendado ou confirmado) não pode ser desativado nem mudar de
+  função: os horários dele sumiriam da agenda.
+- Regras de negócio na janela de funcionário aparecem dentro da janela, em vez de numa caixa de aviso.
+
+### Removido
+- O aviso "próxima etapa" (`componentes.aviso_proxima_etapa`): todos os botões funcionam.
 ## [1.5.0] - 2026-12-01
 
 ### Adicionado

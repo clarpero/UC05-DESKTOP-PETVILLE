@@ -415,6 +415,20 @@ def adicionar_pet(conn, id_cliente, dados, hoje):
     return repositorio.inserir_pet(conn, id_cliente, validacao.pet(dados, hoje, prefixo="pet0."))
 
 
+def editar_cliente(conn, id_cliente, dados):
+    """RF06: as mesmas regras do cadastro. Os pets são editados um por um, na ficha."""
+    cliente = validacao.cliente(dados)
+    try:
+        repositorio.atualizar_cliente(conn, id_cliente, cliente)
+    except ErroIntegridade:
+        raise ErroValidacao("cpf", "Já existe outro cliente com este CPF.") from None
+
+
+def editar_pet(conn, id_pet, dados, hoje):
+    """RF02: as mesmas regras do cadastro. O tutor não muda (RN01)."""
+    repositorio.atualizar_pet(conn, id_pet, validacao.pet(dados, hoje, prefixo="pet0."))
+
+
 # ---------------------------------------------------------------- funcionários
 
 
@@ -444,6 +458,17 @@ def cadastrar_funcionario(conn, dados, responsavel):
         raise ErroValidacao("email", "Já existe um funcionário com este e-mail.") from None
 
 
+def _sem_agendamentos_em_aberto(conn, alvo, acao):
+    """Um tosador desativado (ou que muda de função) sai da agenda: os horários dele ficariam sem ninguém."""
+    if alvo["funcao"] != "tosador":
+        return
+    total = repositorio.agendamentos_em_aberto(conn, alvo["id_funcionario"])
+    if total:
+        raise ErroRegra(f"{alvo['nome']} tem {formatacao.plural(total, 'agendamento', 'agendamentos')} em aberto "
+                        f"(agendado ou confirmado). Remarque para outro tosador, conclua ou registre a falta "
+                        f"antes de {acao}.")
+
+
 def desativar_funcionario(conn, alvo, responsavel):
     """Ninguém é excluído: quem é desativado perde o acesso e o histórico continua."""
     exigir_lider(responsavel)
@@ -451,7 +476,36 @@ def desativar_funcionario(conn, alvo, responsavel):
         raise ErroRegra("Você não pode desativar o seu próprio acesso.")
     if alvo["lider"]:
         raise ErroRegra("O líder da recepção não pode ser desativado. Troque a liderança antes.")
+    _sem_agendamentos_em_aberto(conn, alvo, "desativar")
     repositorio.definir_ativo(conn, alvo["id_funcionario"], False)
+
+
+def editar_funcionario(conn, id_funcionario, dados, responsavel):
+    """Edita nome, e-mail e função, redefine a senha (se vier preenchida) e passa a liderança.
+
+    Passar a liderança: o líder marca "Líder da recepção" no cadastro de outro atendente
+    ativo. O líder atual deixa de ser líder na mesma transação. Devolve True quando a
+    liderança mudou de mãos (quem estava editando deixa de ver a aba Funcionários).
+    """
+    exigir_lider(responsavel)
+    alvo = repositorio.funcionario_por_id(conn, id_funcionario)
+    if alvo is None:
+        raise ErroRegra("Funcionário não encontrado.")
+    novo = validacao.funcionario(dados, senha_obrigatoria=False)
+    if alvo["lider"] and novo["funcao"] != "atendente":
+        raise ErroRegra("O líder precisa ser atendente. Passe a liderança para outra pessoa antes de mudar a função.")
+    tornar_lider = novo["lider"] and not alvo["lider"]
+    if tornar_lider and (novo["funcao"] != "atendente" or not alvo["ativo"]):
+        raise ErroRegra("Só pode haver um líder, e ele precisa ser um atendente ativo.")
+    if novo["funcao"] != alvo["funcao"]:
+        _sem_agendamentos_em_aberto(conn, alvo, "mudar a função")
+    senha = seguranca.gerar_hash(novo["senha"]) if novo["senha"] else None
+    try:
+        repositorio.atualizar_funcionario(conn, id_funcionario, novo["nome"], novo["funcao"], novo["email"], senha,
+                                          tornar_lider)
+    except ErroIntegridade:
+        raise ErroValidacao("email", "Já existe um funcionário com este e-mail.") from None
+    return tornar_lider
 
 
 def reativar_funcionario(conn, alvo, responsavel):

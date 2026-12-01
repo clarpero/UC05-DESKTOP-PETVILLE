@@ -23,8 +23,8 @@ def listar_funcionarios(conn):
 
 
 def funcionario_por_id(conn, id_funcionario):
-    return consultar_um(conn, "SELECT id_funcionario, nome, funcao, ativo FROM funcionario WHERE id_funcionario = %s",
-                        (id_funcionario,))
+    return consultar_um(conn, "SELECT id_funcionario, nome, funcao, email, lider, ativo FROM funcionario "
+                              "WHERE id_funcionario = %s", (id_funcionario,))
 
 
 def tosadores_ativos(conn):
@@ -49,6 +49,32 @@ def inserir_funcionario(conn, nome, funcao, email, senha_hash, sal, lider=False)
 
 def definir_ativo(conn, id_funcionario, ativo):
     executar(conn, "UPDATE funcionario SET ativo = %s WHERE id_funcionario = %s", (ativo, id_funcionario))
+
+
+def atualizar_funcionario(conn, id_funcionario, nome, funcao, email, senha=None, tornar_lider=False):
+    """Edita o cadastro. `senha` é (hash, sal) quando o líder redefine a senha.
+
+    Troca de líder: na mesma transação, primeiro tira o líder atual e depois marca o novo.
+    Na ordem inversa o banco recusa, porque só pode haver um líder (uq_funcionario_lider).
+    """
+    campos = "nome = %s, funcao = %s, email = %s"
+    valores = [nome, funcao, email]
+    if senha:
+        campos += ", senha_hash = %s, sal = %s"
+        valores += list(senha)
+    if tornar_lider:
+        campos += ", lider = TRUE"
+    with transacao(conn) as cur:
+        if tornar_lider:
+            cur.execute("UPDATE funcionario SET lider = FALSE WHERE lider AND id_funcionario <> %s",
+                        (id_funcionario,))
+        cur.execute(f"UPDATE funcionario SET {campos} WHERE id_funcionario = %s", (*valores, id_funcionario))
+
+
+def agendamentos_em_aberto(conn, id_profissional):
+    """Agendados ou confirmados do tosador (de hoje ou de outro dia): ainda precisam de alguém."""
+    return consultar_um(conn, "SELECT COUNT(*) AS total FROM agendamento WHERE id_profissional = %s "
+                              "AND status IN ('agendado', 'confirmado')", (id_profissional,))["total"]
 
 
 # ---------------------------------------------------------------- agenda
@@ -352,6 +378,18 @@ def inserir_cliente_com_pets(conn, cliente, pets):
         for pet in pets:
             _inserir_pet(cur, id_cliente, pet)
     return id_cliente
+
+
+def atualizar_cliente(conn, id_cliente, cliente):
+    executar(conn, "UPDATE cliente SET nome = %s, telefone = %s, cpf = %s, email = %s WHERE id_cliente = %s",
+             (cliente["nome"], cliente["telefone"], cliente["cpf"], cliente["email"], id_cliente))
+
+
+def atualizar_pet(conn, id_pet, pet):
+    """O tutor não muda: o pet continua com o mesmo dono (RN01)."""
+    executar(conn, "UPDATE pet SET nome = %s, especie = %s, porte = %s, raca = %s, data_nascimento = %s "
+                   "WHERE id_pet = %s",
+             (pet["nome"], pet["especie"], pet["porte"], pet["raca"], pet["data_nascimento"], id_pet))
 
 
 def inserir_pet(conn, id_cliente, pet):

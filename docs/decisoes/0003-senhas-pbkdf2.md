@@ -17,6 +17,6 @@ Colunas: `senha_hash CHAR(64)` e `sal CHAR(32)`. É a mesma abordagem do projeto
 
 ## Consequências
 
-- Ninguém, nem o líder, consegue ver a senha de outro funcionário. Quem esquecer recebe uma senha nova do líder (próxima etapa: "Editar").
+- Ninguém, nem o líder, consegue ver a senha de outro funcionário. Quem esquecer recebe uma senha nova do líder, no "Editar" do funcionário (Etapa 34).
 - Não precisa de biblioteca extra: tudo é da biblioteca padrão do Python.
 - O login demora uma fração de segundo a mais, de propósito.

@@ -86,6 +86,11 @@ Prints do programa funcionando, com os dados fictícios e o relógio parado em 1
 - A ajuda abaixo da função explica o que cada uma faz no sistema.
 - "Líder da recepção" só fica disponível para atendente e quando ainda não existe líder. Aqui está desligado porque a Fernanda já é a líder.
 
-## O que ainda mostra o aviso "Próxima etapa"
+## Editar funcionário (e passar a liderança)
 
-Alguns botões já estão no lugar certo, mas abrem um aviso de que entram na próxima etapa: **Editar** cliente, pet e funcionário, e a **troca de líder**.
+![Editar funcionário](imagens/telas/10-editar-funcionario.png)
+
+- A mesma janela do cadastro, já preenchida. **Nova senha** é opcional: em branco, mantém a atual; preenchida, redefine a senha de quem esqueceu.
+- **Líder da recepção** num atendente ativo passa a liderança. A ajuda diz de quem para quem ("a liderança passa de Fernanda Rocha para Patrícia Gomes"). Quem passou volta para o login, já sem a aba Funcionários.
+- No cadastro do próprio líder, a caixa e a função ficam travadas: para deixar de ser líder, é preciso passar a liderança.
+- **Editar dados** do cliente e **Editar** de cada pet (na ficha) usam as janelas de cadastro do mesmo jeito, já preenchidas.

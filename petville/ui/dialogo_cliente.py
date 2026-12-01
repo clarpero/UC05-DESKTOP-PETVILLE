@@ -1,4 +1,8 @@
-"""Cadastro de cliente com os pets (RF06, RF02, RN01) e cadastro de um pet novo."""
+"""Cadastro de cliente com os pets (RF06, RF02, RN01), pet novo e as edições dos dois.
+
+As janelas de editar são as mesmas do cadastro, já preenchidas: as regras dos campos
+são as mesmas (validacao.cliente e validacao.pet).
+"""
 
 from PySide6.QtCore import QTimer, Signal
 from PySide6.QtWidgets import (
@@ -78,6 +82,15 @@ class FormularioPet(QFrame):
     def numerar(self, numero):
         self.titulo.setText(f"Pet {numero}")
 
+    def preencher(self, pet):
+        """Edição: os campos já vêm com os dados do pet."""
+        self.nome.setText(pet["nome"])
+        self.especie.marcar(pet["especie"])
+        self.porte.marcar(pet["porte"])
+        self.raca.setText(pet["raca"] or "")
+        if pet["data_nascimento"]:
+            self.nascimento.setText(pet["data_nascimento"].strftime("%d/%m/%Y"))
+
     def dados(self):
         return {"nome": self.nome.text(), "especie": self.especie.valor(), "porte": self.porte.valor(),
                 "raca": self.raca.text(), "data_nascimento": self.nascimento.text()}
@@ -92,10 +105,13 @@ class FormularioPet(QFrame):
 
 
 class DialogoCliente(JanelaFormulario):
-    def __init__(self, conn, pai=None):
-        super().__init__("Novo cliente", 720, pai)
+    """Novo cliente (com os pets) ou, com `cliente`, a edição dos dados do tutor."""
+
+    def __init__(self, conn, pai=None, cliente=None):
+        super().__init__("Editar cliente" if cliente else "Novo cliente", 720, pai)
         self.conn = conn
-        self.id_cliente = None
+        self.editando = cliente
+        self.id_cliente = cliente["id_cliente"] if cliente else None
         self.nome_cliente = ""
         self.pets = []
         lp = self.layout_principal
@@ -119,6 +135,15 @@ class DialogoCliente(JanelaFormulario):
         dupla.addWidget(CampoRotulado("E-mail (opcional)", self.email))
         grade.addLayout(dupla, 1, 0, 1, 2)
         lp.addLayout(grade)
+
+        if cliente:
+            self.nome.setText(cliente["nome"])
+            self.telefone.setText(cliente["telefone"])
+            self.cpf.setText(cliente["cpf"] or "")
+            self.email.setText(cliente["email"] or "")
+            lp.addWidget(rotulo("Os pets são editados na ficha do cliente, no botão Editar de cada pet.", "ajuda"))
+            self.fechar_formulario("Salvar alterações")
+            return
 
         cabecalho_pets = QHBoxLayout()
         cabecalho_pets.addWidget(rotulo("Pets do tutor", "subsecao"))
@@ -175,8 +200,11 @@ class DialogoCliente(JanelaFormulario):
         dados = {"nome": self.nome.text(), "telefone": self.telefone.text(), "cpf": self.cpf.text(),
                  "email": self.email.text()}
         try:
-            self.id_cliente = servicos.cadastrar_cliente(self.conn, dados, [f.dados() for f in preenchidos],
-                                                         config.agora().date())
+            if self.editando:
+                servicos.editar_cliente(self.conn, self.id_cliente, dados)
+            else:
+                self.id_cliente = servicos.cadastrar_cliente(self.conn, dados, [f.dados() for f in preenchidos],
+                                                             config.agora().date())
         except ErroValidacao as erro:
             self.mostrar_validacao(erro, self._widget_do_campo(erro.campo, preenchidos))
             return
@@ -194,22 +222,29 @@ class DialogoCliente(JanelaFormulario):
 
 
 class DialogoPet(JanelaFormulario):
-    """Adiciona um pet a um cliente que já existe (RN01: o pet já nasce com dono)."""
+    """Adiciona um pet a um cliente que já existe (RN01: o pet já nasce com dono) ou, com `pet`, edita."""
 
-    def __init__(self, conn, cliente, pai=None):
-        super().__init__(f"Novo pet de {cliente['nome']}", 640, pai)
+    def __init__(self, conn, cliente, pai=None, pet=None):
+        titulo = f"Editar pet de {cliente['nome']}" if pet else f"Novo pet de {cliente['nome']}"
+        super().__init__(titulo, 640, pai)
         self.conn = conn
         self.cliente = cliente
+        self.pet = pet
         self.layout_principal.addWidget(rotulo("Campos com * são obrigatórios.", "ajuda"))
         self.formulario = FormularioPet(1)
         self.formulario.titulo.setText(f"Tutor: {cliente['nome']}")
+        if pet:
+            self.formulario.preencher(pet)
         self.layout_principal.addWidget(self.formulario)
-        self.fechar_formulario("Salvar pet")
+        self.fechar_formulario("Salvar alterações" if pet else "Salvar pet")
 
     def salvar(self):
         try:
-            servicos.adicionar_pet(self.conn, self.cliente["id_cliente"], self.formulario.dados(),
-                                   config.agora().date())
+            if self.pet:
+                servicos.editar_pet(self.conn, self.pet["id_pet"], self.formulario.dados(), config.agora().date())
+            else:
+                servicos.adicionar_pet(self.conn, self.cliente["id_cliente"], self.formulario.dados(),
+                                       config.agora().date())
         except ErroValidacao as erro:
             self.mostrar_validacao(erro, self.formulario.campo(erro.campo.split(".")[-1]))
             return

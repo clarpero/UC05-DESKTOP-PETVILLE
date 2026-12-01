@@ -112,8 +112,8 @@ Os testes de integração usam a conexão do `.env`, criam um banco separado (`p
 | ![Novo cliente](docs/imagens/telas/04-novo-cliente.png) | ![Funcionários](docs/imagens/telas/05-funcionarios.png) |
 | **Novo agendamento** | **Remarcar** (os pets marcados do tutor) |
 | ![Novo agendamento](docs/imagens/telas/08-novo-agendamento.png) | ![Remarcar](docs/imagens/telas/09-remarcar.png) |
-| **Primeira vez:** conexão com o MySQL | |
-| ![Conexão com o MySQL](docs/imagens/telas/07-conexao.png) | |
+| **Editar funcionário** (passar a liderança) | **Primeira vez:** conexão com o MySQL |
+| ![Editar funcionário](docs/imagens/telas/10-editar-funcionario.png) | ![Conexão com o MySQL](docs/imagens/telas/07-conexao.png) |
 
 Explicação de cada tela em [docs/07-telas.md](docs/07-telas.md).
 
@@ -145,8 +145,8 @@ Cada arquivo tem uma única responsabilidade. A descrição de **todos** os arqu
 | `petville/ui/pagina_agenda.py` | Agenda do dia, confirmações e faltas |
 | `petville/ui/dialogo_agendamento.py` | Janela "Novo agendamento": cliente, pet, serviço, tosador, dia e horário livre |
 | `petville/ui/dialogo_remarcacao.py` | Janela "Remarcar": novo dia, tosador e horário para cada pet marcado |
-| `petville/ui/pagina_clientes.py`, `dialogo_cliente.py` | Busca, ficha do cliente, cadastro de cliente e pet |
-| `petville/ui/pagina_funcionarios.py`, `dialogo_funcionario.py` | Funcionários (só o líder) |
+| `petville/ui/pagina_clientes.py`, `dialogo_cliente.py` | Busca, ficha do cliente, cadastro e edição de cliente e pet |
+| `petville/ui/pagina_funcionarios.py`, `dialogo_funcionario.py` | Funcionários (só o líder): cadastro, edição, senha nova e troca de líder |
 | `tests/` | Testes de unidade e de integração |
 | `ferramentas/criar_banco.py` | Recria o banco pelo terminal (agenda de exemplo no dia de hoje) |
 | `ferramentas/` (outros) | Prints das telas e gerador de dados fictícios |
@@ -193,6 +193,7 @@ O caminho inteiro numa tabela, na ordem em que aconteceu. A explicação de cada
 | Agendamento | 31 | Correção: confirmar e cancelar só os pets marcados no cartão do tutor |
 | Agendamento | 32 | Menu no bloco da agenda: concluir, registrar falta e cancelar no horário certo |
 | Agendamento | 33 | Remarcação: os pets marcados do tutor ganham dia, tosador e horário novos, tudo ou nada |
+| Cadastros | 34 | Editar cliente, pet e funcionário; senha nova; troca de líder numa transação |
 
 ---
 
@@ -540,6 +541,26 @@ Por trás:
 - **A conferência é feita de novo ao gravar**, porque outro atendente pode ter ocupado o horário enquanto a janela estava aberta.
 - **Testado:** os três pets do Leonardo para amanhã, o horário antigo livre, a troca de tosadores entre dois pets, horários novos que se cruzam, choque com outro atendimento sem mudar nenhum, horário que já começou, horário passado, remarcar o que já foi remarcado e a janela completa (169 testes).
 
+## Parte 9 — Cadastros
+
+### Etapa 34 — Edições e troca de líder
+
+**O problema:** os botões **Editar** (dados do cliente, cada pet e cada funcionário) só mostravam o aviso "próxima etapa". Um telefone trocado ou um porte errado não tinha conserto; quem esquecia a senha ficava sem entrar; e não havia como trocar o líder da recepção.
+
+**O que foi feito:**
+- **Editar cliente** e **Editar pet** reaproveitam as janelas de cadastro, já preenchidas, com as mesmas regras (`validacao.cliente` e `validacao.pet`). O pet continua com o mesmo tutor (RN01). Na janela do cliente, os pets ficam de fora: cada um tem o seu **Editar** na ficha.
+- **Editar funcionário** (só o líder): nome, e-mail e função. **Nova senha** é opcional: em branco, mantém a atual; preenchida (mínimo de 8 caracteres), redefine a senha de quem esqueceu.
+- **Troca de líder:** no cadastro de um atendente ativo, o líder marca **Líder da recepção**. A janela explica o que vai acontecer ("a liderança passa de Fernanda Rocha para Patrícia Gomes"). `repositorio.atualizar_funcionario` faz tudo numa transação: **primeiro tira o líder atual, depois marca o novo**. Quem passou a liderança volta para o login, porque perdeu a aba Funcionários.
+- No cadastro do líder, a caixa e a função ficam travadas: o líder só deixa de ser líder passando a liderança para outra pessoa.
+- **Tosador com agendamentos em aberto** (agendado ou confirmado) não pode ser desativado nem mudar de função: a agenda tem uma coluna por tosador ativo, e os horários dele sumiriam sem ninguém para atender. A mensagem pede para remarcar, concluir ou registrar a falta antes.
+- O aviso "próxima etapa" saiu do programa: todos os botões funcionam.
+
+**Por quê:**
+- **A ordem da troca importa:** o banco aceita um líder só (`uq_funcionario_lider`). Marcar o novo antes de tirar o atual daria erro; e, se qualquer passo falhar (um e-mail repetido, por exemplo), a transação desfaz tudo e o líder continua o mesmo.
+- **Reaproveitar as janelas de cadastro** mantém as mesmas regras e o mesmo visual no cadastro e na edição, sem código duplicado.
+- **Senha nova pelo líder:** ninguém vê a senha de ninguém (ADR 0003); quem esqueceu recebe uma nova.
+- **Testado:** editar cliente (CPF de outro cliente, telefone inválido), editar pet (tutor mantido, nascimento no futuro), senha mantida e redefinida, e-mail repetido, só o líder edita, troca de líder (e erro no meio sem mudar nada), tosador e atendente inativo não viram líder, líder não muda de função, tosador com agendamentos e as janelas (191 testes).
+
 ---
 
 ## Regras do sistema (resumo)
@@ -560,18 +581,15 @@ Por trás:
 | RN05 Status com nome e cor | `formatacao.NOMES_STATUS`, `tema.STATUS` |
 | RN06 Histórico do cliente | `repositorio.historico_do_cliente`, `servicos.texto_do_registro` |
 | Líder único e atendente | banco (`lider_unico`, `CHECK`) e `servicos.cadastrar_funcionario` |
+| Editar cliente e pet com as regras do cadastro | `servicos.editar_cliente`, `servicos.editar_pet` |
+| Troca de líder numa transação (tira o atual, marca o novo) e senha nova | `servicos.editar_funcionario`, `repositorio.atualizar_funcionario` |
+| Tosador com agendamentos em aberto não é desativado nem muda de função | `servicos.desativar_funcionario`, `repositorio.agendamentos_em_aberto` |
 | Só o líder mexe em funcionários | `servicos.exigir_lider` |
 | Horário da agenda: 08:00 às 18:00, linhas de 30 min | `petville/config.py` |
 
 ## Como continuar (próxima etapa)
 
-O que falta, na ordem sugerida, seguindo as mesmas camadas: SQL no `repositorio.py`, regra no `servicos.py`, tela em `petville/ui`, e um teste para cada regra. Os botões de editar já estão no lugar e hoje mostram o aviso "próxima etapa".
-
-### Etapa 34 — Edições e troca de líder
-
-**O que fazer:** **Editar** cliente, pet e funcionário, reaproveitando as janelas de cadastro; o líder redefine a senha de quem esqueceu.
-
-**Atenção na troca de líder:** numa transação só, primeiro tira o líder atual e depois marca o novo. Na ordem inversa, o banco recusa (só pode haver um líder).
+Todas as telas do MVP funcionam. O que falta é a entrega para a recepção, sem precisar do Python instalado.
 
 ### Etapa 35 — Executável
 

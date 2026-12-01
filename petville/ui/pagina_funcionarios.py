@@ -1,6 +1,6 @@
 """Equipe: só o líder vê esta tela. Ninguém é excluído; quem sai é desativado."""
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -21,7 +21,6 @@ from petville.ui.componentes import (
     Avatar,
     Cartao,
     Etiqueta,
-    aviso_proxima_etapa,
     botao,
     mostrar_erro,
     rotulo,
@@ -51,6 +50,7 @@ def papel_no_sistema(funcionario):
 
 class PaginaFuncionarios(QWidget):
     titulo = "Funcionários"
+    lideranca_passada = Signal(str)  # o nome do novo líder; a janela principal volta para o login
 
     def __init__(self, conn, funcionario):
         super().__init__()
@@ -172,7 +172,7 @@ class PaginaFuncionarios(QWidget):
         al.setContentsMargins(8, 0, 0, 0)
         al.setSpacing(6)
         editar = botao("Editar", "secundario", "pequeno")
-        editar.clicked.connect(lambda: aviso_proxima_etapa(self, "A edição de funcionário (e a troca de líder)"))
+        editar.clicked.connect(lambda _=False, alvo=f: self.editar(alvo))
         al.addWidget(editar)
         if servicos.pode_desativar(f, self.responsavel):
             desativar = botao("Desativar", "perigo", "pequeno")
@@ -197,6 +197,15 @@ class PaginaFuncionarios(QWidget):
     def novo_funcionario(self):
         if DialogoFuncionario(self.conn, self.responsavel, self).exec():
             self.atualizar()
+
+    def editar(self, alvo):
+        dialogo = DialogoFuncionario(self.conn, self.responsavel, self, alvo=alvo)
+        if not dialogo.exec():
+            return
+        if dialogo.passou_lideranca:
+            self.lideranca_passada.emit(" ".join(dialogo.nome.text().split()))
+            return
+        self.atualizar()
 
     def desativar(self, alvo):
         resposta = QMessageBox.question(
