@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.3.0] - 2026-12-01
+
+### Adicionado
+- Cadastro de agendamento: janela **Novo agendamento** (`petville/ui/dialogo_agendamento.py`), aberta
+  por "+ Novo agendamento" (agenda e ficha do cliente) e por "+ Livre para encaixe" (já com o tosador e
+  o horário). Busca o cliente, escolhe pet, serviço, tosador e dia, e mostra só os horários livres.
+- `servicos.inicios_livres`, `servicos.horarios_para_agendar` e `servicos.agendar`.
+- `repositorio.inserir_agendamento`: trava o tosador e o pet, confere o choque de horário (RN03) e
+  grava o agendamento com a primeira linha do histórico, na mesma transação.
+- Regra nova: um pet não pode estar em dois atendimentos ao mesmo tempo.
+- Print da janela (`docs/imagens/telas/08-novo-agendamento.png`) e seção no manual da recepção.
+- Testes do agendamento (regras, banco e janela): 133 no total.
+
+### Alterado
+- `SeletorOpcoes` aceita valores numéricos (ids) e ganhou `botoes` e `marcar`.
+- A linha da lista de clientes (`LinhaCliente`) foi para `componentes.py`, porque a janela de
+  agendamento também usa.
+
 ## [1.2.1] - 2026-11-30
 
 ### Alterado

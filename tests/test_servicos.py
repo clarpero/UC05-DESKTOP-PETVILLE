@@ -90,3 +90,31 @@ def test_cliente_sem_pet_e_recusado_antes_de_ir_ao_banco(hoje):
 def test_cargo():
     assert servicos.cargo({"lider": True, "funcao": "atendente"}) == "Atendente líder"
     assert servicos.cargo({"lider": False, "funcao": "tosador"}) == "Tosador"
+
+
+# ---------------------------------------------------------------- horários para agendar (RF03, RN03)
+
+def _horas(minutos):
+    return [f"{m // 60:02d}:{m % 60:02d}" for m in minutos]
+
+
+def test_agenda_vazia_aceita_de_meia_em_meia_hora_ate_caber():
+    livres = servicos.inicios_livres([], 60, ABRE, FECHA)
+    assert _horas(livres)[:3] == ["08:00", "08:30", "09:00"]
+    assert _horas(livres)[-1] == "17:00"  # 17:00 + 60 min = 18:00, o fechamento
+    assert _horas(servicos.inicios_livres([], 90, ABRE, FECHA))[-1] == "16:30"
+
+
+def test_horario_que_cruza_outro_atendimento_nao_aparece():
+    ocupados = [(600, 690)]  # 10:00 às 11:30
+    livres = _horas(servicos.inicios_livres(ocupados, 60, ABRE, FECHA))
+    assert "09:00" in livres         # termina 10:00, quando o outro começa: pode
+    assert "09:30" not in livres     # 09:30 às 10:30 cruza
+    assert "11:00" not in livres
+    assert "11:30" in livres         # começa quando o outro termina: pode
+
+
+def test_so_horarios_que_ainda_nao_comecaram():
+    livres = _horas(servicos.inicios_livres([], 60, ABRE, FECHA, depois_de=11 * 60 + 20))
+    assert livres[0] == "11:30"
+    assert _horas(servicos.inicios_livres([], 60, ABRE, FECHA, depois_de=11 * 60 + 30))[0] == "12:00"

@@ -120,13 +120,13 @@ Vieram do e-mail da Sprint 02 ("apenas uma pessoa costuma ficar responsável pel
 |---|---|---|
 | RF01 | Pronto | Busca no cabeçalho, resultado na aba Clientes |
 | RF02, RF06, RN01 | Pronto | Janela **Novo cliente** (com vários pets) e **Novo pet** |
-| RF03 | Pronto (visualização) | Aba Agenda: horários livres tracejados. O encaixe direto entra na próxima etapa |
+| RF03 | Pronto | Aba Agenda: horários livres tracejados; janela **Novo agendamento** com só os horários livres, inclusive pelo encaixe |
 | RF04 | Confirmação pronta; faltas prontas | Painel "A confirmar hoje", lista "Mais faltaram" e faltas na ficha do cliente |
 | RF04 (remarcação) | Próxima etapa | O botão Remarcar avisa que entra na próxima etapa |
-| RF05, RN03 | Agenda com uma coluna por tosador; a checagem de choque entra com o cadastro de agendamento | Consulta pronta no fim de `esquema.sql` |
-| RF07 | Pronto no banco e na agenda | Tabela `servico` |
+| RF05, RN03 | Pronto | Uma coluna por tosador; ao agendar, o choque de horário é conferido para o tosador e para o pet, numa transação |
+| RF07 | Pronto | Serviço escolhido ao agendar (Banho, Tosa, Banho + tosa), com a duração de cada um |
 | RF08, RN04 | Pronto | Cancelar pede o motivo e grava no histórico; não existe "apagar" |
-| RF09 | Pronto na confirmação | Cartões agrupados por tutor; a remarcação em grupo entra com a remarcação |
+| RF09 | Pronto na confirmação | Cartões agrupados por tutor. Correção na próxima etapa: confirmar e cancelar só os pets marcados |
 | RN05 | Pronto | Cores e nomes de status na agenda e no histórico |
 | RN06 | Pronto | Histórico de atendimentos na ficha do cliente |
 | Login e funcionários | Pronto | Tela de login e aba Funcionários (só para o líder) |

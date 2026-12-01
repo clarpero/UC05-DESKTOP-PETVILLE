@@ -26,6 +26,7 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from petville import config, db, servicos  # noqa: E402
 from petville.ui import ARQUIVO_LOGO, tema  # noqa: E402
+from petville.ui.dialogo_agendamento import DialogoAgendamento  # noqa: E402
 from petville.ui.dialogo_cliente import DialogoCliente  # noqa: E402
 from petville.ui.dialogo_conexao import DialogoConexao  # noqa: E402
 from petville.ui.dialogo_funcionario import DialogoFuncionario  # noqa: E402
@@ -126,6 +127,19 @@ def main():
     janela.resize(LARGURA, ALTURA)
     agenda = com_barra_de_titulo(capturar(janela, app), "PetVille — Agenda")
     agenda.save(str(SAIDA / "02-agenda.png"))
+
+    # encaixe: clique no "+ Livre para encaixe" do Renato às 11:30
+    renato = db.consultar_um(conn, "SELECT id_funcionario FROM funcionario WHERE nome = 'Renato Sousa'")
+    banho = db.consultar_um(conn, "SELECT id_servico FROM servico WHERE nome = 'Banho'")
+    dialogo = DialogoAgendamento(conn, lider, janela, id_profissional=renato["id_funcionario"], minuto=11 * 60 + 30)
+    dialogo.buscar("Leonardo Vieira")
+    billy = next(valor for valor, b in dialogo.pet.botoes.items() if b.text() == "Billy")
+    dialogo.pet.marcar(billy)
+    dialogo.servico.marcar(banho["id_servico"])
+    imagem = capturar(dialogo, app)
+    sobrepor(agenda, com_barra_de_titulo(imagem, "Novo agendamento", maximizar=False)).save(
+        str(SAIDA / "08-novo-agendamento.png"))
+    dialogo.close()
 
     janela.buscar_por("Nina")
     esperar(app)

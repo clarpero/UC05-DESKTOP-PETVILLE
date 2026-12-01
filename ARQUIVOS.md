@@ -62,8 +62,8 @@ Esta pasta é um **pacote** Python: um conjunto de arquivos que o `main.py` impo
 | `config.py` | **Configurações:** lê o `.env` (endereço e senha do MySQL) e define o horário da agenda (08:00 às 18:00, linhas de 30 minutos) |
 | `db.py` | **Conexão com o MySQL:** abre a conexão, faz consultas, agrupa comandos numa transação (grava tudo ou nada) e executa os scripts `.sql` |
 | `instalacao.py` | **Primeira execução:** descobre o que falta para o programa abrir (senha do MySQL errada, banco que não existe, MySQL desligado), grava o `.env` e cria o banco com os scripts. Não tem nada de tela |
-| `repositorio.py` | **Todo o SQL do programa.** É o único arquivo que conversa com as tabelas: buscar clientes, montar a agenda, gravar um cadastro, mudar um status |
-| `servicos.py` | **Regras de negócio** do MVP: quem pode entrar, horários livres, confirmações por tutor, cancelar só com motivo, só o líder cadastra funcionários. A tela chama este arquivo, nunca o SQL direto |
+| `repositorio.py` | **Todo o SQL do programa.** É o único arquivo que conversa com as tabelas: buscar clientes, montar a agenda, gravar um cadastro ou um agendamento (conferindo o choque de horário), mudar um status |
+| `servicos.py` | **Regras de negócio** do MVP: quem pode entrar, horários livres, agendar (pet, serviço, tosador ativo, horário dentro do expediente), confirmações por tutor, cancelar só com motivo, só o líder cadastra funcionários. A tela chama este arquivo, nunca o SQL direto |
 | `validacao.py` | **Confere o que foi digitado:** campos obrigatórios, telefone com DDD, CPF pelos dígitos verificadores, e-mail e data de nascimento |
 | `formatacao.py` | **Como os dados aparecem na tela:** telefone com parênteses e traço, CPF mascarado, datas, idade calculada e os nomes dos status |
 | `seguranca.py` | **Proteção das senhas:** transforma a senha num resumo (hash) com sal. A senha de verdade nunca é guardada |
@@ -85,12 +85,13 @@ Eles **não são o banco**: o banco fica no MySQL do computador e nunca vai para
 | `__init__.py` | Marca a pasta como pacote e guarda os caminhos do estilo, dos ícones, das fontes e do logo |
 | `tema.py` | **Cores do programa** (as mesmas do protótipo do Figma) e as cores de cada status. Também carrega as fontes e aplica o estilo |
 | `estilo.qss` | **Visual das telas:** botões, campos, abas, tabelas, etiquetas e blocos da agenda. Usa marcadores como `$marrom_700`, que o `tema.py` troca pelas cores |
-| `componentes.py` | **Peças reaproveitadas** em várias telas: campo com rótulo, campo de senha com o olho, botões de escolha (Cão/Gato), etiquetas, avatar e a janela de formulário padrão |
+| `componentes.py` | **Peças reaproveitadas** em várias telas: campo com rótulo, campo de senha com o olho, botões de escolha (Cão/Gato), etiquetas, avatar, a linha da lista de clientes e a janela de formulário padrão |
 | `dialogo_conexao.py` | **Janela "Conexão com o MySQL"**, que aparece na primeira vez (ou se a senha guardada parar de funcionar). Só grava a senha quando o MySQL aceita |
 | `login.py` | **Tela de login** (e-mail e senha, até 5 tentativas) |
 | `janela_principal.py` | **Janela principal:** cabeçalho com o logo, as abas, a busca e o usuário, e a área onde cada página aparece |
-| `pagina_agenda.py` | **Aba Agenda:** uma coluna por tosador, horários livres, "A confirmar hoje" (Confirmar e Cancelar) e "Mais faltaram" |
-| `pagina_clientes.py` | **Aba Clientes:** lista com o resultado da busca e a ficha do cliente (pets, faltas e histórico) |
+| `pagina_agenda.py` | **Aba Agenda:** uma coluna por tosador, horários livres, "A confirmar hoje" (Confirmar e Cancelar) e "Mais faltaram". Os botões "+ Novo agendamento" e "+ Livre para encaixe" abrem a janela de agendamento |
+| `dialogo_agendamento.py` | **Janela "Novo agendamento":** busca o cliente, escolhe pet, serviço, tosador e dia, e mostra só os horários livres. Abre vazia, com o cliente (pela ficha) ou com o tosador e o horário (pelo encaixe) |
+| `pagina_clientes.py` | **Aba Clientes:** lista com o resultado da busca e a ficha do cliente (pets, faltas e histórico). O "+ Novo agendamento" da ficha abre a janela já com o cliente |
 | `dialogo_cliente.py` | **Janelas "Novo cliente"** (tutor com um ou mais pets) e **"Novo pet"** |
 | `pagina_funcionarios.py` | **Aba Funcionários** (só o líder vê): lista com filtros, Desativar e Reativar |
 | `dialogo_funcionario.py` | **Janela "Novo funcionário"** |
@@ -125,13 +126,14 @@ Rodam com o `pytest` (aba Testes do VS Code). Cada arquivo testa uma parte do pr
 | `test_validacao.py` | Campos digitados: telefone, CPF, e-mail, datas, cliente, pet e funcionário |
 | `test_formatacao.py` | Telefone, CPF mascarado, iniciais, horas e idade |
 | `test_seguranca.py` | Senhas: o resumo confere com a senha certa e nunca guarda a senha |
-| `test_servicos.py` | Regras sem banco: horários livres, agrupar por tutor, texto do histórico e quem pode ser desativado |
+| `test_servicos.py` | Regras sem banco: horários livres na agenda e para agendar (de 30 em 30 min, sem cruzar outro atendimento), agrupar por tutor, texto do histórico e quem pode ser desativado |
 | `test_tema.py` | O estilo não tem marcador sobrando, os ícones existem e o contraste das cores é suficiente para leitura |
 | `test_config.py` | Leitura do `.env` e dos scripts `.sql` |
 | `test_ferramentas.py` | A ferramenta de recriar o banco: pede a senha de novo quando erra, desiste depois de 3 tentativas, não apaga nada se você cancelar e cria o banco completo |
 | `test_instalacao.py` | A primeira execução: cada erro do MySQL vira a situação certa (senha, banco, servidor), o `.env` é gravado sem perder as outras linhas, e banco inexistente ou vazio é reconhecido |
 | `test_primeira_vez.py` | A janela de conexão (senha errada não fecha nem grava; MySQL desligado avisa) e o programa criando o banco sozinho |
-| `test_integracao.py` | **Regras no banco de verdade:** login, confirmar e cancelar com histórico, busca, cadastro de cliente, CPF repetido, líder único e desativar funcionário |
+| `test_integracao.py` | **Regras no banco de verdade:** login, confirmar e cancelar com histórico, busca, cadastro de cliente, CPF repetido, líder único, desativar funcionário e o **agendamento** (horário livre aceito, choque do tosador e do pet recusado, cancelamento liberando a vaga, campos inválidos) |
+| `test_tela_agendamento.py` | A janela "Novo agendamento": encaixe já com o tosador e o horário, agendamento completo pela janela, aviso sem cliente e sem horário livre |
 
 ---
 

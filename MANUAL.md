@@ -23,9 +23,26 @@ A aba **Agenda** abre sozinha. Cada coluna é um tosador; cada linha vale 30 min
 - Use **<** e **>** para ir para o dia anterior ou o seguinte, e **Hoje** para voltar.
 - O horário de agora aparece em **laranja** na coluna das horas.
 - Cada bloco mostra o pet, o serviço, o tutor e o status: **Agendado**, **Confirmado**, **Concluído** ou **Faltou**.
-- **"+ Livre para encaixe"** mostra onde cabe pelo menos 1 hora de atendimento. Use para encaixar quem ligou ou quem perdeu o horário.
+- **"+ Livre para encaixe"** mostra onde cabe pelo menos 1 hora de atendimento. Clique nele para agendar naquele horário (veja a seção 3).
 
-## 3. Confirmar os horários do dia
+## 3. Agendar um horário
+
+Há três caminhos para abrir a janela **Novo agendamento**:
+- **+ Novo agendamento**, no alto da agenda;
+- **+ Livre para encaixe**, na agenda: a janela já vem com o tosador e o horário daquele espaço;
+- **+ Novo agendamento**, na ficha do cliente (aba **Clientes**): a janela já vem com o cliente.
+
+Na janela:
+1. **Cliente:** digite parte do nome, do telefone ou do nome do pet e clique no cliente da lista.
+2. **Pet:** clique no pet. Cada agendamento é de um pet só; para dois pets, faça dois agendamentos.
+3. **Serviço:** Banho, Tosa ou Banho + tosa (a duração aparece embaixo).
+4. **Tosador** e **Dia:** use **<** e **>** para trocar o dia.
+5. **Horário livre:** só aparecem os horários em que o tosador e o pet estão livres e o serviço termina até as 18:00. Clique em um.
+6. Se precisar, escreva uma **observação** (por exemplo, "tem medo do secador") e clique em **Agendar**.
+
+O agendamento novo aparece na agenda e em **A confirmar hoje** (ou no dia dele), com o seu nome no histórico do cliente.
+
+## 4. Confirmar os horários do dia
 
 À direita fica **A confirmar hoje**: os agendamentos que ainda não foram confirmados, **um cartão por tutor**.
 
@@ -37,7 +54,7 @@ O agendamento nunca é apagado. O cancelamento fica no histórico do cliente, co
 
 Abaixo dos cartões, **Mais faltaram** mostra os clientes com mais faltas nos últimos 90 dias. Vale confirmar esses com mais atenção.
 
-## 4. Achar um cliente
+## 5. Achar um cliente
 
 Digite na **busca** do alto da janela: parte do **nome do tutor**, do **telefone** ou do **nome do pet**. Não precisa apertar Enter: o resultado aparece na aba **Clientes**.
 
@@ -49,7 +66,7 @@ Clique no cliente da lista para ver a ficha:
 
 Para voltar à lista completa, clique em **Limpar busca**.
 
-## 5. Cadastrar um cliente novo
+## 6. Cadastrar um cliente novo
 
 1. Na aba **Clientes**, clique em **+ Novo cliente**.
 2. Preencha **nome completo** e **telefone** (obrigatórios). CPF e e-mail são opcionais.
@@ -59,7 +76,7 @@ Para voltar à lista completa, clique em **Limpar busca**.
 
 Para adicionar um pet a um cliente que já existe, abra a ficha e clique em **+ Adicionar pet**.
 
-## 6. Funcionários (só o líder da recepção)
+## 7. Funcionários (só o líder da recepção)
 
 A aba **Funcionários** só aparece para o líder.
 
@@ -68,7 +85,7 @@ A aba **Funcionários** só aparece para o líder.
 - **Reativar:** devolve o acesso.
 - Só pode haver **um líder**, e ele precisa ser atendente. O líder e você mesmo não podem ser desativados.
 
-## 7. O que fazer em cada mensagem
+## 8. O que fazer em cada mensagem
 
 | Mensagem | O que fazer |
 |---|---|
@@ -80,6 +97,10 @@ A aba **Funcionários** só aparece para o líder.
 | Já existe um cliente com este CPF. | O cliente já está cadastrado. Procure pelo nome ou telefone na busca. |
 | Informe o motivo do cancelamento. | Escreva por que o horário foi cancelado. |
 | Nenhum agendamento foi cancelado ... | O horário já foi atendido, cancelado ou remarcado. Nada a fazer. |
+| (tosador) já atende (pet) das ... às ... | Outra pessoa agendou esse horário enquanto a janela estava aberta. A lista de horários já foi atualizada: escolha outro. |
+| (pet) já tem (serviço) com (tosador) das ... às ... | O pet já está em outro atendimento nesse horário. Escolha outro horário. |
+| Esse horário já passou. | Escolha um horário mais tarde ou outro dia. |
+| Nenhum horário livre para (tosador) neste dia. | Tente outro tosador, outro dia ou um serviço mais curto. |
 | ... entra na próxima etapa do projeto. | A função ainda não está pronta nesta versão. Use o caderno só para esse caso, por enquanto. |
 | O MySQL não respondeu em localhost:3306. | O MySQL está desligado. Ligue o serviço do MySQL (ou peça ao suporte) e abra o programa de novo. |
 | Usuário ou senha incorretos. (janela Conexão com o MySQL) | A senha do **MySQL** foi digitada errada. Digite de novo. Não é a sua senha de entrada no PetVille. |

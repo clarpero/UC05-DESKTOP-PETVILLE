@@ -13,7 +13,7 @@ flowchart TD
         login.py
         janela_principal.py
         paginas["pagina_agenda.py<br/>pagina_clientes.py<br/>pagina_funcionarios.py"]
-        dialogos["dialogo_cliente.py<br/>dialogo_funcionario.py<br/>dialogo_conexao.py"]
+        dialogos["dialogo_cliente.py<br/>dialogo_agendamento.py<br/>dialogo_funcionario.py<br/>dialogo_conexao.py"]
         visual["componentes.py · tema.py · estilo.qss"]
     end
     ui --> servicos["servicos.py<br/>regras de negócio (RF, RN)"]
@@ -101,5 +101,5 @@ Exemplo: **Cancelar** um agendamento na agenda.
 ## 8.6 Limites conhecidos
 
 - **Um computador por vez é o cenário testado.** O MySQL aceita vários, mas a tela não se atualiza sozinha quando outro computador muda a agenda: é preciso trocar de aba ou de dia.
-- **O choque de horário (RN03)** só será conferido quando existir o cadastro de agendamento (próxima etapa). A consulta já está pronta no `esquema.sql`.
+- **Confirmar e cancelar agem em todos os pets do cartão do tutor.** A correção (só os pets marcados) é a próxima etapa.
 - **Fuso horário:** o programa usa a hora do computador e o banco usa `CURDATE()` só nos dados fictícios. Os dois precisam estar com a data certa.

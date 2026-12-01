@@ -22,6 +22,11 @@ def listar_funcionarios(conn):
     )
 
 
+def funcionario_por_id(conn, id_funcionario):
+    return consultar_um(conn, "SELECT id_funcionario, nome, funcao, ativo FROM funcionario WHERE id_funcionario = %s",
+                        (id_funcionario,))
+
+
 def tosadores_ativos(conn):
     return consultar(
         conn,
@@ -49,7 +54,7 @@ def definir_ativo(conn, id_funcionario, ativo):
 # ---------------------------------------------------------------- agenda
 
 SELECT_AGENDAMENTO = (
-    "SELECT a.id_agendamento, a.data_hora_inicio, a.status, a.id_profissional, "
+    "SELECT a.id_agendamento, a.data_hora_inicio, a.status, a.id_profissional, a.id_pet, "
     "s.nome AS servico, s.duracao_minutos, p.nome AS pet, c.id_cliente, c.nome AS tutor, c.telefone, "
     "f.nome AS profissional "
     "FROM agendamento a "
@@ -116,6 +121,66 @@ def mudar_status(conn, ids, novo, aceitos, id_funcionario, motivo=None):
     return alterados
 
 
+def listar_servicos(conn):
+    return consultar(conn, "SELECT id_servico, nome, duracao_minutos FROM servico ORDER BY duracao_minutos, nome")
+
+
+def obter_servico(conn, id_servico):
+    return consultar_um(conn, "SELECT id_servico, nome, duracao_minutos FROM servico WHERE id_servico = %s",
+                        (id_servico,))
+
+
+# RN03: só agendado e confirmado ocupam a vaga (falta, cancelamento e remarcação liberam).
+# Dois intervalos se cruzam quando um começa antes de o outro terminar, e vice-versa.
+_OCUPA = "a.status IN ('agendado', 'confirmado') "
+_FIM = "DATE_ADD(a.data_hora_inicio, INTERVAL s.duracao_minutos MINUTE)"
+
+
+def ocupados_do_dia(conn, dia, id_profissional, id_pet=None):
+    """Horários já tomados no dia pelo tosador ou pelo pet (um pet não fica em dois lugares)."""
+    inicio, fim = limites_do_dia(dia)
+    return consultar(
+        conn,
+        "SELECT a.data_hora_inicio, s.duracao_minutos FROM agendamento a "
+        "JOIN servico s ON s.id_servico = a.id_servico "
+        "WHERE a.data_hora_inicio >= %s AND a.data_hora_inicio < %s AND " + _OCUPA +
+        "AND (a.id_profissional = %s OR a.id_pet = %s)",
+        (inicio, fim, id_profissional, id_pet),
+    )
+
+
+def inserir_agendamento(conn, id_pet, id_servico, id_profissional, inicio, fim, id_funcionario, observacao=None):
+    """Grava o agendamento e a primeira linha do histórico, se o horário estiver livre (RN03).
+
+    Na mesma transação: trava o tosador e o pet (FOR UPDATE), para dois atendentes não
+    pegarem o mesmo horário ao mesmo tempo; procura choque de horário; e só então grava.
+    Devolve {"id": novo id, "conflito": None} ou {"id": None, "conflito": agendamento que atrapalha}.
+    """
+    with transacao(conn) as cur:
+        cur.execute("SELECT id_funcionario FROM funcionario WHERE id_funcionario = %s FOR UPDATE", (id_profissional,))
+        cur.execute("SELECT id_pet FROM pet WHERE id_pet = %s FOR UPDATE", (id_pet,))
+        cur.execute(
+            SELECT_AGENDAMENTO + "WHERE " + _OCUPA + "AND (a.id_profissional = %s OR a.id_pet = %s) "
+            "AND a.data_hora_inicio < %s AND " + _FIM + " > %s ORDER BY a.data_hora_inicio LIMIT 1",
+            (id_profissional, id_pet, fim, inicio),
+        )
+        conflito = cur.fetchone()
+        if conflito:
+            return {"id": None, "conflito": conflito}
+        cur.execute(
+            "INSERT INTO agendamento (id_pet, id_servico, id_profissional, data_hora_inicio, observacao) "
+            "VALUES (%s, %s, %s, %s, %s)",
+            (id_pet, id_servico, id_profissional, inicio, observacao),
+        )
+        novo = cur.lastrowid
+        cur.execute(
+            "INSERT INTO historico_agendamento (id_agendamento, id_funcionario, status_anterior, status_novo) "
+            "VALUES (%s, %s, NULL, 'agendado')",
+            (novo, id_funcionario),
+        )
+    return {"id": novo, "conflito": None}
+
+
 def contar_agendamentos(conn):
     return consultar_um(conn, "SELECT COUNT(*) AS total FROM agendamento")["total"]
 
@@ -159,6 +224,15 @@ def buscar_clientes(conn, termo):
 
 def obter_cliente(conn, id_cliente):
     return consultar_um(conn, "SELECT * FROM cliente WHERE id_cliente = %s", (id_cliente,))
+
+
+def obter_pet(conn, id_pet):
+    return consultar_um(
+        conn,
+        "SELECT p.id_pet, p.nome, p.id_cliente, c.nome AS tutor FROM pet p "
+        "JOIN cliente c ON c.id_cliente = p.id_cliente WHERE p.id_pet = %s",
+        (id_pet,),
+    )
 
 
 def pets_do_cliente(conn, id_cliente):

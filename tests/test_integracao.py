@@ -3,7 +3,7 @@
 Precisam do MySQL ligado. Sem ele, o pytest mostra os testes como pulados.
 """
 
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 
 import pytest
 
@@ -246,3 +246,123 @@ def test_historico_nunca_fica_sem_responsavel(conn):
 def test_conexao_que_caiu_e_reaberta(conn):
     conn.close()  # simula o MySQL derrubando a conexão parada
     assert servicos.total_clientes(conn) == 70
+
+
+# ---------------------------------------------------------------- cadastro de agendamento (RF03, RF07, RN03)
+
+def _inicio(hora, minuto=0):
+    return datetime.combine(_agora().date(), time(hora, minuto))
+
+
+def _pet_livre_hoje(conn):
+    """Um pet sem nenhum agendamento hoje, para não esbarrar nos dados de exemplo."""
+    return consultar_um(conn, "SELECT id_pet, nome FROM pet WHERE id_pet NOT IN (SELECT id_pet FROM agendamento "
+                              "WHERE DATE(data_hora_inicio) = CURDATE()) ORDER BY id_pet LIMIT 1")
+
+
+def _servico(conn, nome):
+    return consultar_um(conn, "SELECT id_servico FROM servico WHERE nome = %s", (nome,))["id_servico"]
+
+
+def _tosador(conn, email):
+    return repositorio.funcionario_por_email(conn, email)["id_funcionario"]
+
+
+def test_agendar_em_horario_livre_grava_agenda_e_historico(conn, atendente):
+    pet = _pet_livre_hoje(conn)
+    joao = _tosador(conn, "joao.batista@example.com")
+    novo = servicos.agendar(conn, {"id_pet": pet["id_pet"], "id_servico": _servico(conn, "Banho"),
+                                   "id_profissional": joao, "inicio": _inicio(16, 30),
+                                   "observacao": "  medo   do secador "}, atendente, _agora())
+    gravado = consultar_um(conn, "SELECT status, observacao FROM agendamento WHERE id_agendamento = %s", (novo,))
+    assert gravado == {"status": "agendado", "observacao": "medo do secador"}
+    historico = consultar_um(conn, "SELECT status_anterior, status_novo, id_funcionario FROM historico_agendamento "
+                                   "WHERE id_agendamento = %s", (novo,))
+    assert historico == {"status_anterior": None, "status_novo": "agendado",
+                         "id_funcionario": atendente["id_funcionario"]}
+    a_confirmar = [item["id_agendamento"] for grupo in servicos.confirmacoes_do_dia(conn, _agora().date())
+                   for item in grupo["itens"]]
+    assert novo in a_confirmar  # entra direto em "A confirmar hoje"
+
+
+def test_horario_do_tosador_ocupado_e_recusado(conn, atendente):
+    pet = _pet_livre_hoje(conn)
+    joao = _tosador(conn, "joao.batista@example.com")
+    antes = repositorio.contar_agendamentos(conn)
+    with pytest.raises(ErroRegra, match="João Batista já atende"):
+        servicos.agendar(conn, {"id_pet": pet["id_pet"], "id_servico": _servico(conn, "Banho"),
+                                "id_profissional": joao, "inicio": _inicio(12, 0)}, atendente, _agora())
+    assert repositorio.contar_agendamentos(conn) == antes  # nada gravado
+
+
+def test_pet_nao_fica_em_dois_atendimentos_ao_mesmo_tempo(conn, atendente):
+    pet = _pet_livre_hoje(conn)
+    banho = _servico(conn, "Banho")
+    servicos.agendar(conn, {"id_pet": pet["id_pet"], "id_servico": banho,
+                            "id_profissional": _tosador(conn, "joao.batista@example.com"),
+                            "inicio": _inicio(16, 30)}, atendente, _agora())
+    with pytest.raises(ErroRegra, match="Um pet não pode estar em dois atendimentos"):
+        servicos.agendar(conn, {"id_pet": pet["id_pet"], "id_servico": banho,
+                                "id_profissional": _tosador(conn, "aline.ferreira@example.com"),
+                                "inicio": _inicio(17, 0)}, atendente, _agora())
+
+
+def test_cancelamento_libera_o_horario(conn, atendente):
+    renato = _tosador(conn, "renato.sousa@example.com")
+    ocupado = consultar_um(conn, "SELECT id_agendamento, data_hora_inicio FROM agendamento WHERE id_profissional = %s "
+                                 "AND status IN ('agendado', 'confirmado') AND data_hora_inicio > %s "
+                                 "ORDER BY data_hora_inicio LIMIT 1", (renato, _agora()))
+    pet = _pet_livre_hoje(conn)
+    dados = {"id_pet": pet["id_pet"], "id_servico": _servico(conn, "Banho"), "id_profissional": renato,
+             "inicio": ocupado["data_hora_inicio"]}
+    with pytest.raises(ErroRegra):
+        servicos.agendar(conn, dados, atendente, _agora())
+    servicos.cancelar(conn, [ocupado["id_agendamento"]], "Tutor desistiu", atendente)
+    assert servicos.agendar(conn, dados, atendente, _agora())  # a vaga voltou (RN03)
+
+
+@pytest.mark.parametrize("ajuste,campo", [
+    ({"inicio": None}, "hora"),
+    ({"inicio": "passado"}, "hora"),
+    ({"inicio": "termina_tarde"}, "hora"),
+    ({"inicio": "quebrado"}, "hora"),
+    ({"email": "camila.araujo@example.com"}, "profissional"),
+    ({"id_pet": None}, "pet"),
+    ({"id_servico": None}, "servico"),
+])
+def test_dados_invalidos_apontam_o_campo(conn, atendente, ajuste, campo):
+    pet = _pet_livre_hoje(conn)
+    horarios = {None: None, "passado": _inicio(9), "termina_tarde": _inicio(17), "quebrado": _inicio(15, 10)}
+    dados = {"id_pet": pet["id_pet"], "id_servico": _servico(conn, "Banho + tosa"),
+             "id_profissional": _tosador(conn, ajuste.get("email", "aline.ferreira@example.com")),
+             "inicio": horarios[ajuste["inicio"]] if "inicio" in ajuste else _inicio(16)}
+    dados.update({chave: valor for chave, valor in ajuste.items() if chave in ("id_pet", "id_servico")})
+    with pytest.raises(ErroValidacao) as erro:
+        servicos.agendar(conn, dados, atendente, _agora())
+    assert erro.value.campo == campo
+
+
+def test_tosador_desativado_nao_recebe_agendamento(conn, lider, atendente):
+    aline = repositorio.funcionario_por_email(conn, "aline.ferreira@example.com")
+    servicos.desativar_funcionario(conn, aline, lider)
+    pet = _pet_livre_hoje(conn)
+    with pytest.raises(ErroValidacao) as erro:
+        servicos.agendar(conn, {"id_pet": pet["id_pet"], "id_servico": _servico(conn, "Banho"),
+                                "id_profissional": aline["id_funcionario"], "inicio": _inicio(16)},
+                         atendente, _agora())
+    assert erro.value.campo == "profissional"
+
+
+def test_horarios_para_agendar_tiram_o_tosador_e_o_pet(conn):
+    hoje = _agora().date()
+    joao = _tosador(conn, "joao.batista@example.com")
+    assert [m // 60 * 100 + m % 60 for m in servicos.horarios_para_agendar(conn, hoje, joao, 60, _agora())] == \
+        [1630, 1700]
+    leonardo = servicos.buscar_clientes(conn, "Leonardo Vieira")[0]
+    nina = next(p for p in repositorio.pets_do_cliente(conn, leonardo["id_cliente"]) if p["nome"] == "Nina")
+    aline = _tosador(conn, "aline.ferreira@example.com")
+    sem_pet = servicos.horarios_para_agendar(conn, hoje, aline, 60, _agora())
+    com_nina = servicos.horarios_para_agendar(conn, hoje, aline, 60, _agora(), nina["id_pet"])
+    assert set(com_nina) <= set(sem_pet)
+    assert all(not (12 * 60 < m < 14 * 60) for m in com_nina)  # Nina tem banho às 13:00 com o Renato
+    assert servicos.horarios_para_agendar(conn, hoje - timedelta(days=1), aline, 60, _agora()) == []

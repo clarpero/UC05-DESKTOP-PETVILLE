@@ -30,6 +30,16 @@ Prints do programa funcionando, com os dados fictícios e o relógio parado em 1
 - **Cancelar** pede o motivo e grava no histórico (RF08, RN04).
 - **Mais faltaram · últimos 90 dias** (RF04).
 
+## Novo agendamento
+
+![Novo agendamento](imagens/telas/08-novo-agendamento.png)
+
+- Abre por **+ Novo agendamento** (na agenda ou na ficha do cliente) ou por **+ Livre para encaixe**. No print, foi aberta pelo encaixe do Renato às 11:30: o tosador e o horário já vieram marcados.
+- **Cliente:** a mesma busca da aba Clientes (tutor, telefone ou pet). Com um resultado só, o cliente já fica escolhido.
+- **Pet, serviço e tosador** em botões. Os tosadores aparecem pelo primeiro nome; o nome completo fica na dica.
+- **Horário livre:** só os horários em que o tosador e o pet estão livres e o serviço termina até as 18:00, de 30 em 30 minutos (RF03, RN03). Mudar o pet, o serviço, o tosador ou o dia atualiza a lista.
+- Na hora de gravar, tudo é conferido de novo, porque outro atendente pode ter pegado o horário: se pegou, a mensagem aparece e a lista se atualiza.
+
 ## Clientes
 
 ![Clientes](imagens/telas/03-clientes.png)
@@ -67,4 +77,4 @@ Prints do programa funcionando, com os dados fictícios e o relógio parado em 1
 
 ## O que ainda mostra o aviso "Próxima etapa"
 
-Alguns botões já estão no lugar certo, mas abrem um aviso de que entram na próxima etapa: **Novo agendamento** (com a checagem de choque de horário da RN03), **encaixe** pelo horário livre, **Remarcar**, **Editar** cliente, pet e funcionário, e a **troca de líder**.
+Alguns botões já estão no lugar certo, mas abrem um aviso de que entram na próxima etapa: **Remarcar**, **Editar** cliente, pet e funcionário, e a **troca de líder**.

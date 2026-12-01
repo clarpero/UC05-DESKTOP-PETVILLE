@@ -110,6 +110,8 @@ Os testes de integração usam a conexão do `.env`, criam um banco separado (`p
 | ![Login](docs/imagens/telas/01-login.png) | ![Clientes](docs/imagens/telas/03-clientes.png) |
 | **Novo cliente** | **Funcionários** (só o líder) |
 | ![Novo cliente](docs/imagens/telas/04-novo-cliente.png) | ![Funcionários](docs/imagens/telas/05-funcionarios.png) |
+| **Novo agendamento** | **Primeira vez:** conexão com o MySQL |
+| ![Novo agendamento](docs/imagens/telas/08-novo-agendamento.png) | ![Conexão com o MySQL](docs/imagens/telas/07-conexao.png) |
 
 Explicação de cada tela em [docs/07-telas.md](docs/07-telas.md).
 
@@ -139,6 +141,7 @@ Cada arquivo tem uma única responsabilidade. A descrição de **todos** os arqu
 | `petville/ui/login.py` | Tela de login |
 | `petville/ui/janela_principal.py` | Cabeçalho (abas, busca, usuário) e as páginas |
 | `petville/ui/pagina_agenda.py` | Agenda do dia, confirmações e faltas |
+| `petville/ui/dialogo_agendamento.py` | Janela "Novo agendamento": cliente, pet, serviço, tosador, dia e horário livre |
 | `petville/ui/pagina_clientes.py`, `dialogo_cliente.py` | Busca, ficha do cliente, cadastro de cliente e pet |
 | `petville/ui/pagina_funcionarios.py`, `dialogo_funcionario.py` | Funcionários (só o líder) |
 | `tests/` | Testes de unidade e de integração |
@@ -183,6 +186,7 @@ O caminho inteiro numa tabela, na ordem em que aconteceu. A explicação de cada
 | Ambiente | 27 | MySQL e VS Code, sem XAMPP: `.env`, criação do banco e tarefas |
 | Ambiente | 28 | Primeira vez: o programa pede a senha e cria o banco sozinho |
 | Ambiente | 29 | Banco de dados só local: scripts dentro do programa e cópias do banco fora do Git |
+| Agendamento | 30 | Cadastro de agendamento: só horários livres, sem choque de horário para o tosador nem para o pet |
 
 ---
 
@@ -452,6 +456,29 @@ A tarefa de criar o banco virou **recriar o banco**: só é usada para refazer a
 - **Proteção contra engano:** uma cópia do banco com dados reais exportada para a pasta do projeto não entra num commit por acidente.
 - **O primeiro `F5` continua criando tudo:** os scripts seguem junto com o programa.
 
+## Parte 8 — Agendamento
+
+### Etapa 30 — Cadastro de agendamento
+
+**O que foi feito:** a janela **Novo agendamento** (`dialogo_agendamento.py`) ligada nos três lugares que antes mostravam o aviso "próxima etapa":
+- **+ Novo agendamento**, na agenda: abre vazia, no dia que está na tela;
+- **+ Livre para encaixe**, na agenda: já abre com o tosador e o horário daquele espaço livre;
+- **+ Novo agendamento**, na ficha do cliente: já abre com o cliente.
+
+Na janela, a recepção busca o cliente (pelo nome, telefone ou pet), escolhe o pet, o serviço, o tosador e o dia, e **só aparecem os horários livres**, de 30 em 30 minutos.
+
+Por trás:
+- `servicos.inicios_livres` calcula os horários em que o serviço cabe sem cruzar outro atendimento e termina até 18:00; `servicos.horarios_para_agendar` busca o que já está ocupado no dia.
+- `servicos.agendar` confere tudo de novo antes de gravar: pet, serviço, tosador ativo, horário dentro do expediente e que ainda não passou.
+- `repositorio.inserir_agendamento` grava numa transação: trava o tosador e o pet (`SELECT ... FOR UPDATE`), procura choque de horário e só então grava o agendamento e a primeira linha do histórico.
+
+**Por quê:**
+- **RN03 garantida na hora de gravar:** a janela mostra só horários livres, mas outro atendente pode ter pegado o horário enquanto ela estava aberta. A trava faz o segundo esperar o primeiro terminar; aí ele encontra o choque e recebe a mensagem, e a lista de horários se atualiza.
+- **Um pet não fica em dois lugares:** além do tosador, o choque também é conferido para o pet. É a mesma ideia da RN02 (um pet por agendamento) aplicada ao horário.
+- **Falta, cancelamento e remarcação liberam a vaga:** só agendado e confirmado ocupam o horário, como na consulta de choque que já estava no `esquema.sql` (decisão 0006).
+- **O histórico começa na criação:** a primeira linha diz quem agendou, e o agendamento entra direto em "A confirmar hoje".
+- **Testado:** horários livres, choque do tosador, choque do pet, vaga liberada pelo cancelamento, campos inválidos, tosador desativado e a janela completa (133 testes no MySQL 8.0).
+
 ---
 
 ## Regras do sistema (resumo)
@@ -463,6 +490,8 @@ A tarefa de criar o banco virou **recriar o banco**: só é usada para refazer a
 | RF03 Horários livres (mínimo de 1 hora, só a partir de agora) | `servicos.horarios_livres`, `config.ENCAIXE_MINIMO` |
 | RF04 Confirmação e quem mais faltou (90 dias) | `servicos.confirmar`, `servicos.mais_faltaram` |
 | RF05 Uma coluna por tosador ativo | `servicos.montar_agenda` |
+| RF03, RF07 Agendar: pet, serviço, tosador e só horários livres | `servicos.horarios_para_agendar`, `servicos.agendar` |
+| RN03 Sem choque de horário para o tosador (nem para o pet) | `repositorio.inserir_agendamento` |
 | RF08, RN04 Cancelar com motivo, nunca apagar | `servicos.cancelar`, `repositorio.mudar_status` |
 | RF09 Agendamentos agrupados por tutor | `servicos.agrupar_por_tutor` |
 | RN05 Status com nome e cor | `formatacao.NOMES_STATUS`, `tema.STATUS` |
@@ -473,37 +502,33 @@ A tarefa de criar o banco virou **recriar o banco**: só é usada para refazer a
 
 ## Como continuar (próxima etapa)
 
-O que falta, na ordem sugerida, seguindo as mesmas camadas: SQL no `repositorio.py`, regra no `servicos.py`, tela em `petville/ui`, e um teste para cada regra. Os botões já estão no lugar e hoje mostram o aviso "próxima etapa".
+O que falta, na ordem sugerida, seguindo as mesmas camadas: SQL no `repositorio.py`, regra no `servicos.py`, tela em `petville/ui`, e um teste para cada regra. Os botões de remarcar e editar já estão no lugar e hoje mostram o aviso "próxima etapa".
 
-### Etapa 30 — Cadastro de agendamento (RF03, RF07, RN03)
+### Etapa 31 — Correção: confirmar e cancelar só os pets marcados (RF04, RF09)
 
-**O que fazer:** janela **Novo agendamento**: cliente → pet → serviço → tosador → dia e hora.
+**O problema:** no painel "A confirmar hoje", cada cartão junta os pets de um tutor, e **Confirmar**, **Cancelar** e **Remarcar** agem em **todos** os pets do cartão. Se o tutor confirma dois pets e desiste do terceiro, não há como registrar.
 
-**Onde:**
-- `repositorio.py`: `inserir_agendamento`. Numa transação: trava os agendamentos do tosador naquele dia (`SELECT ... FOR UPDATE`), roda a consulta de choque de horário do fim do `esquema.sql`, grava o agendamento e a primeira linha do histórico (`status_anterior` nulo).
-- `servicos.py`: `agendar`. Confere pet, serviço, tosador ativo, horário entre `config.ABERTURA` e `config.FECHAMENTO` e que não está no passado. Choque de horário vira `ErroRegra`.
-- `ui/dialogo_agendamento.py` (novo), herdando de `JanelaFormulario`. Ligar em "+ Novo agendamento" (agenda e ficha do cliente) e em "+ Livre para encaixe", já com o tosador e o horário preenchidos.
-- Testes: horário livre aceito; choque recusado; horário cancelado ou com falta libera a vaga.
+**O que fazer:** uma caixa de marcar ao lado de cada pet do cartão, já marcada. Os botões agem só nos marcados; o pedido de motivo do cancelamento diz quais pets serão cancelados; sem nenhum marcado, os botões ficam desligados. Teste: o cartão envia só os agendamentos marcados.
 
-### Etapa 31 — Remarcação em grupo (RF04, RF09)
+### Etapa 32 — Remarcação em grupo (RF04, RF09)
 
 **O que fazer:** o botão **Remarcar** do cartão do tutor abre todos os pets dele juntos.
 
 **Onde:** `repositorio.remarcar`. Na mesma transação, o horário antigo vira `remarcado` (com histórico) e o novo é criado apontando para ele em `id_agendamento_origem`. O cartão já entrega a lista de agendamentos do tutor.
 
-### Etapa 32 — Falta e atendimento concluído
+### Etapa 33 — Falta e atendimento concluído
 
 **O que fazer:** clicar num bloco da agenda abre um menu com **Registrar falta** e **Concluir**.
 
 **Onde:** novas funções em `servicos.py` usando `repositorio.mudar_status`, como o `confirmar` e o `cancelar` já fazem (agendado ou confirmado → faltou ou concluído).
 
-### Etapa 33 — Edições e troca de líder
+### Etapa 34 — Edições e troca de líder
 
 **O que fazer:** **Editar** cliente, pet e funcionário, reaproveitando as janelas de cadastro; o líder redefine a senha de quem esqueceu.
 
 **Atenção na troca de líder:** numa transação só, primeiro tira o líder atual e depois marca o novo. Na ordem inversa, o banco recusa (só pode haver um líder).
 
-### Etapa 34 — Executável
+### Etapa 35 — Executável
 
 **O que fazer:** gerar o `.exe` com o PyInstaller (`--windowed`), incluindo `petville/sql/`, `estilo.qss`, `fontes/`, `icones/` e `imagens/` com `--add-data`. O `.env` fica na pasta do executável; para isso, o `config.RAIZ` precisa apontar para a pasta do `.exe` quando o programa estiver empacotado.
 

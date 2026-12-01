@@ -18,44 +18,22 @@ from PySide6.QtWidgets import (
 
 from petville import config, formatacao, servicos
 from petville.ui.componentes import (
-    Avatar,
     Cartao,
     Etiqueta,
+    LinhaCliente,
     TextoCortado,
     aviso_proxima_etapa,
     botao,
     etiqueta_status,
     limpar_layout,
     mostrar_erro,
-    polir,
     rotulo,
 )
+from petville.ui.dialogo_agendamento import DialogoAgendamento
 from petville.ui.dialogo_cliente import DialogoCliente, DialogoPet
 
 COLUNAS_HISTORICO = (("Data e hora", 112), ("Pet", 90), ("Serviço", 112), ("Profissional", 130), ("Status", 110),
                      ("Registro", 0))
-
-
-class LinhaCliente(QFrame):
-    def __init__(self, linha):
-        super().__init__()
-        self.setProperty("linha_cliente", True)
-        self.setProperty("selecionada", False)
-        layout = QHBoxLayout(self)
-        layout.setContentsMargins(10, 8, 10, 8)
-        layout.setSpacing(10)
-        layout.addWidget(Avatar(formatacao.iniciais(linha["nome"])))
-        textos = QVBoxLayout()
-        textos.setSpacing(1)
-        textos.addWidget(TextoCortado(linha["nome"], "nome_lista"))
-        textos.addWidget(TextoCortado(linha["detalhe"], "ajuda"))
-        layout.addLayout(textos, 1)
-        if linha["faltas"]:
-            layout.addWidget(Etiqueta(formatacao.plural(linha["faltas"], "falta", "faltas"), "faltou"))
-
-    def selecionar(self, marcado):
-        self.setProperty("selecionada", marcado)
-        polir(self)
 
 
 class CaixaInformacao(QFrame):
@@ -232,7 +210,7 @@ class PaginaClientes(QWidget):
         editar = botao("Editar dados", "secundario")
         editar.clicked.connect(lambda: aviso_proxima_etapa(self, "A edição dos dados do cliente"))
         agendar = botao("+ Novo agendamento")
-        agendar.clicked.connect(lambda: aviso_proxima_etapa(self, "O cadastro de agendamento (com a checagem da RN03)"))
+        agendar.clicked.connect(lambda: self.novo_agendamento(cliente))
         topo.addWidget(editar)
         topo.addWidget(agendar)
         self.lay_detalhe.addLayout(topo)
@@ -306,6 +284,12 @@ class PaginaClientes(QWidget):
         return tabela
 
     # ------------------------------------------------------------ ações
+
+    def novo_agendamento(self, cliente):
+        """RF03: agendamento já com o cliente da ficha; depois, a ficha mostra o horário novo."""
+        dialogo = DialogoAgendamento(self.conn, self.funcionario, self, cliente=cliente)
+        if dialogo.exec():
+            self.mostrar_cliente(cliente["id_cliente"])
 
     def novo_cliente(self):
         dialogo = DialogoCliente(self.conn, self)

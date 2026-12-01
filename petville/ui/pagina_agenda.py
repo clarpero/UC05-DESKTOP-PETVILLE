@@ -41,6 +41,7 @@ from petville.ui.componentes import (
     rotulo,
     separador,
 )
+from petville.ui.dialogo_agendamento import DialogoAgendamento
 from petville.ui.tema import STATUS, TOKENS
 
 ALTURA_LINHA = 24
@@ -163,7 +164,7 @@ class PaginaAgenda(QWidget):
         self.bt_hoje.clicked.connect(self.ir_para_hoje)
         self.lbl_resumo = rotulo("", "suave")
         novo = botao("+ Novo agendamento")
-        novo.clicked.connect(lambda: aviso_proxima_etapa(self, "O cadastro de agendamento (com a checagem da RN03)"))
+        novo.clicked.connect(lambda: self.novo_agendamento())
         for w in (anterior, self.lbl_dia, proximo, self.bt_hoje):
             topo.addWidget(w)
         topo.addStretch()
@@ -298,7 +299,7 @@ class PaginaAgenda(QWidget):
                 livre.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
                 livre.setToolTip(f"{coluna['nome']}: livre das {formatacao.minutos(inicio)} às "
                                  f"{formatacao.minutos(fim)}")
-                livre.clicked.connect(lambda: aviso_proxima_etapa(self, "O encaixe direto pela agenda"))
+                livre.clicked.connect(lambda _=False, t=coluna["id"], m=inicio: self.novo_agendamento(t, m))
                 self._colocar((inicio - config.ABERTURA) // config.INTERVALO, fim - inicio, numero, livre)
 
     def _item_hora(self, linha, atual):
@@ -360,6 +361,14 @@ class PaginaAgenda(QWidget):
             self.lay_faltas.addLayout(par)
 
     # ------------------------------------------------------------ ações
+
+    def novo_agendamento(self, id_profissional=None, minuto=None):
+        """RF03: + Novo agendamento (vazio) ou + Livre para encaixe (já com o tosador e o horário)."""
+        dialogo = DialogoAgendamento(self.conn, self.funcionario, self, id_profissional=id_profissional,
+                                     dia=self.dia, minuto=minuto)
+        if dialogo.exec():
+            self.dia = dialogo.dia  # mostra o dia em que o agendamento foi feito
+            self.atualizar()
 
     def confirmar(self, ids):
         try:

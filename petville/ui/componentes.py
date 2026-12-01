@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from petville import formatacao
 from petville.erros import ErroPetVille
 from petville.formatacao import NOMES_STATUS
 from petville.ui import PASTA_ICONES
@@ -155,6 +156,30 @@ class TextoCortado(QLabel):
         self.setToolTip(self._texto if cortado != self._texto else "")
 
 
+class LinhaCliente(QFrame):
+    """Uma linha da lista de clientes: avatar, nome, telefone (ou o pet encontrado) e faltas."""
+
+    def __init__(self, linha):
+        super().__init__()
+        self.setProperty("linha_cliente", True)
+        self.setProperty("selecionada", False)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(10, 8, 10, 8)
+        layout.setSpacing(10)
+        layout.addWidget(Avatar(formatacao.iniciais(linha["nome"])))
+        textos = QVBoxLayout()
+        textos.setSpacing(1)
+        textos.addWidget(TextoCortado(linha["nome"], "nome_lista"))
+        textos.addWidget(TextoCortado(linha["detalhe"], "ajuda"))
+        layout.addLayout(textos, 1)
+        if linha["faltas"]:
+            layout.addWidget(Etiqueta(formatacao.plural(linha["faltas"], "falta", "faltas"), "faltou"))
+
+    def selecionar(self, marcado):
+        self.setProperty("selecionada", marcado)
+        polir(self)
+
+
 class CampoRotulado(QWidget):
     """Rótulo em cima, campo embaixo e, se precisar, uma ajuda curta."""
 
@@ -194,7 +219,7 @@ class CampoSenha(QLineEdit):
 class SeletorOpcoes(QWidget):
     """Botões lado a lado em que só um fica marcado (espécie, porte, função)."""
 
-    mudou = Signal(str)
+    mudou = Signal(object)  # o valor da opção: texto (espécie, porte) ou número (id do pet, do tosador)
 
     def __init__(self, opcoes, selecionado=None):
         super().__init__()
@@ -218,11 +243,20 @@ class SeletorOpcoes(QWidget):
         if selecionado:
             self._botoes[selecionado].setChecked(True)
 
+    @property
+    def botoes(self):
+        """Os botões de cada opção, pelo valor (para dica, ou para marcar um deles)."""
+        return self._botoes
+
     def valor(self):
         for valor, b in self._botoes.items():
             if b.isChecked():
                 return valor
         return None
+
+    def marcar(self, valor):
+        if valor in self._botoes:
+            self._botoes[valor].setChecked(True)
 
     def focar(self):
         next(iter(self._botoes.values())).setFocus()

@@ -18,4 +18,4 @@ A agenda já usa a mesma ideia para mostrar os horários livres (`servicos.horar
 ## Consequências
 
 - Falta, cancelamento e remarcação liberam a vaga automaticamente.
-- A conferência e a gravação precisam acontecer na mesma transação, travando as linhas do profissional (`SELECT ... FOR UPDATE`), para dois atendentes não pegarem o mesmo horário ao mesmo tempo. Isso entra com o cadastro de agendamento, na próxima etapa.
+- A conferência e a gravação precisam acontecer na mesma transação, travando as linhas do profissional (`SELECT ... FOR UPDATE`), para dois atendentes não pegarem o mesmo horário ao mesmo tempo. Implementado na versão 1.3.0: `repositorio.inserir_agendamento` trava o tosador e o pet, procura o choque e só então grava. O choque também é conferido para o **pet**, que não pode estar em dois atendimentos ao mesmo tempo.

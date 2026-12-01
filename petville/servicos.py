@@ -4,6 +4,8 @@ A interface chama só este módulo. Ele valida os dados (validacao.py),
 aplica as regras do MVP e usa o repositorio.py para ler e gravar.
 """
 
+from datetime import timedelta
+
 from petville import config, formatacao, repositorio, seguranca, validacao
 from petville.db import ErroIntegridade
 from petville.erros import ErroAcesso, ErroRegra, ErroValidacao
@@ -73,6 +75,22 @@ def horarios_livres(ocupados, abertura, fechamento, minimo, a_partir=None):
     return livres
 
 
+def inicios_livres(ocupados, duracao, abertura, fechamento, intervalo=config.INTERVALO, depois_de=None):
+    """RF03 e RN03: horários (de 30 em 30 min) em que um serviço de `duracao` cabe sem cruzar outro.
+
+    `ocupados` é uma lista de (início, fim) em minutos. Com `depois_de`, só horários que
+    ainda não começaram. O serviço precisa terminar até o `fechamento`.
+    """
+    livres = []
+    for inicio in range(abertura, fechamento - duracao + 1, intervalo):
+        if depois_de is not None and inicio <= depois_de:
+            continue
+        fim = inicio + duracao
+        if all(fim <= ocupado_inicio or inicio >= ocupado_fim for ocupado_inicio, ocupado_fim in ocupados):
+            livres.append(inicio)
+    return livres
+
+
 def montar_agenda(conn, dia, agora):
     """RF03 e RF05: a agenda do dia, uma coluna por tosador ativo."""
     hoje = agora.date()
@@ -132,6 +150,76 @@ def cancelar(conn, ids, motivo, funcionario):
     if alterados == 0:
         raise ErroRegra("Nenhum agendamento foi cancelado: eles já foram atendidos, cancelados ou remarcados.")
     return alterados
+
+
+def listar_servicos(conn):
+    return repositorio.listar_servicos(conn)
+
+
+def tosadores_ativos(conn):
+    return repositorio.tosadores_ativos(conn)
+
+
+def pets_do_cliente(conn, id_cliente):
+    return repositorio.pets_do_cliente(conn, id_cliente)
+
+
+def horarios_para_agendar(conn, dia, id_profissional, duracao, agora, id_pet=None):
+    """Horários livres do tosador no dia para um serviço de `duracao` minutos (e livres para o pet)."""
+    if dia < agora.date():
+        return []
+    ocupados = []
+    for linha in repositorio.ocupados_do_dia(conn, dia, id_profissional, id_pet):
+        inicio = linha["data_hora_inicio"].hour * 60 + linha["data_hora_inicio"].minute
+        ocupados.append((inicio, inicio + linha["duracao_minutos"]))
+    depois_de = agora.hour * 60 + agora.minute if dia == agora.date() else None
+    return inicios_livres(ocupados, duracao, config.ABERTURA, config.FECHAMENTO, config.INTERVALO, depois_de)
+
+
+def agendar(conn, dados, funcionario, agora):
+    """RF03, RF07, RN02 e RN03: um pet, um serviço, um tosador e um horário livre.
+
+    `dados`: id_pet, id_servico, id_profissional, inicio (datetime) e observacao (opcional).
+    Devolve o id do agendamento novo.
+    """
+    pet = repositorio.obter_pet(conn, dados.get("id_pet")) if dados.get("id_pet") else None
+    if pet is None:
+        raise ErroValidacao("pet", "Escolha o pet.")
+    servico = repositorio.obter_servico(conn, dados.get("id_servico")) if dados.get("id_servico") else None
+    if servico is None:
+        raise ErroValidacao("servico", "Escolha o serviço.")
+    tosador = (repositorio.funcionario_por_id(conn, dados.get("id_profissional"))
+               if dados.get("id_profissional") else None)
+    if tosador is None or tosador["funcao"] != "tosador" or not tosador["ativo"]:
+        raise ErroValidacao("profissional", "Escolha um tosador ativo: só eles fazem banho e tosa.")
+    inicio = dados.get("inicio")
+    if inicio is None:
+        raise ErroValidacao("hora", "Escolha o horário.")
+
+    minuto = inicio.hour * 60 + inicio.minute
+    duracao = servico["duracao_minutos"]
+    if (minuto - config.ABERTURA) % config.INTERVALO or minuto < config.ABERTURA \
+            or minuto + duracao > config.FECHAMENTO:
+        raise ErroValidacao("hora", f"Escolha um horário entre {formatacao.minutos(config.ABERTURA)} e "
+                                    f"{formatacao.minutos(config.FECHAMENTO)}, de 30 em 30 minutos, em que o "
+                                    f"serviço termine até {formatacao.minutos(config.FECHAMENTO)}.")
+    if inicio <= agora:
+        raise ErroValidacao("hora", "Esse horário já passou. Escolha outro.")
+
+    fim = inicio + timedelta(minutes=duracao)
+    observacao = " ".join((dados.get("observacao") or "").split()) or None
+    resultado = repositorio.inserir_agendamento(conn, pet["id_pet"], servico["id_servico"], tosador["id_funcionario"],
+                                                inicio, fim, funcionario["id_funcionario"], observacao)
+    conflito = resultado["conflito"]
+    if conflito:
+        termina = conflito["data_hora_inicio"] + timedelta(minutes=conflito["duracao_minutos"])
+        periodo = f"das {formatacao.hora(conflito['data_hora_inicio'])} às {formatacao.hora(termina)}"
+        if conflito["id_pet"] == pet["id_pet"]:
+            raise ErroRegra(f"{pet['nome']} já tem {conflito['servico']} com {conflito['profissional']} {periodo}. "
+                            "Um pet não pode estar em dois atendimentos ao mesmo tempo.")
+        raise ErroRegra(f"{tosador['nome']} já atende {conflito['pet']} ({conflito['servico']}) {periodo}. "
+                        "Escolha outro horário ou outro tosador.")
+    return resultado["id"]
 
 
 def mais_faltaram(conn, dias=90, limite=3):
