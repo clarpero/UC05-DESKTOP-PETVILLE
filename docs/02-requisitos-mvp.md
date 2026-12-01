@@ -121,7 +121,7 @@ Vieram do e-mail da Sprint 02 ("apenas uma pessoa costuma ficar responsável pel
 | RF01 | Pronto | Busca no cabeçalho, resultado na aba Clientes |
 | RF02, RF06, RN01 | Pronto | Janela **Novo cliente** (com vários pets) e **Novo pet** |
 | RF03 | Pronto | Aba Agenda: horários livres tracejados; janela **Novo agendamento** com só os horários livres, inclusive pelo encaixe |
-| RF04 | Confirmação pronta; faltas prontas | Painel "A confirmar hoje", lista "Mais faltaram" e faltas na ficha do cliente |
+| RF04 | Pronto (menos a remarcação) | Confirmação no painel "A confirmar hoje"; falta e concluído pelo bloco da agenda, depois do horário; lista "Mais faltaram" e faltas na ficha do cliente |
 | RF04 (remarcação) | Próxima etapa | O botão Remarcar avisa que entra na próxima etapa |
 | RF05, RN03 | Pronto | Uma coluna por tosador; ao agendar, o choque de horário é conferido para o tosador e para o pet, numa transação |
 | RF07 | Pronto | Serviço escolhido ao agendar (Banho, Tosa, Banho + tosa), com a duração de cada um |

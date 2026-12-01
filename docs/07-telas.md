@@ -28,6 +28,7 @@ Prints do programa funcionando, com os dados fictícios e o relógio parado em 1
 - **"+ Livre para encaixe"** onde cabe pelo menos 1 hora, só a partir de agora (RF03).
 - **A confirmar hoje:** cartões **agrupados por tutor** (RF09). O Leonardo Vieira tem 3 pets, cada um com uma caixa de marcar já marcada: uma ligação confirma os três, e desmarcar um pet deixa ele de fora. **Confirmar**, **Remarcar** e **Cancelar** valem só para os pets marcados.
 - **Cancelar** mostra quais pets vão ser cancelados, pede o motivo e grava no histórico (RF08, RN04).
+- **Clicar num bloco** abre um menu com as ações daquele momento: antes do horário, confirmar, remarcar e cancelar; depois que o horário começou, **concluir atendimento** e **registrar falta** (RF04). Concluído e falta não mudam mais.
 - **Mais faltaram · últimos 90 dias** (RF04).
 
 ## Novo agendamento

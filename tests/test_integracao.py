@@ -34,10 +34,13 @@ def _status(conn, id_agendamento):
     return consultar_um(conn, "SELECT status FROM agendamento WHERE id_agendamento = %s", (id_agendamento,))["status"]
 
 
-def _um_agendamento_de_hoje(conn, status):
+def _um_agendamento_de_hoje(conn, status, ja_comecou=None):
+    """Um agendamento de hoje com o status pedido; com ja_comecou, antes ou depois das 11:20."""
+    filtro = {None: "", True: "AND data_hora_inicio <= %s ", False: "AND data_hora_inicio > %s "}[ja_comecou]
+    parametros = (status,) if ja_comecou is None else (status, _agora())
     return consultar_um(conn, "SELECT id_agendamento FROM agendamento WHERE status = %s "
-                              "AND DATE(data_hora_inicio) = CURDATE() ORDER BY id_agendamento LIMIT 1",
-                        (status,))["id_agendamento"]
+                              "AND DATE(data_hora_inicio) = CURDATE() " + filtro +
+                              "ORDER BY id_agendamento LIMIT 1", parametros)["id_agendamento"]
 
 
 # ---------------------------------------------------------------- acesso
@@ -92,17 +95,17 @@ def test_confirmar_grava_no_historico(conn, atendente):
 
 
 def test_cancelar_exige_motivo(conn, atendente):
-    id_ag = _um_agendamento_de_hoje(conn, "confirmado")
+    id_ag = _um_agendamento_de_hoje(conn, "confirmado", ja_comecou=False)
     with pytest.raises(ErroValidacao) as erro:
-        servicos.cancelar(conn, [id_ag], "   ", atendente)
+        servicos.cancelar(conn, [id_ag], "   ", atendente, _agora())
     assert erro.value.campo == "motivo"
     assert _status(conn, id_ag) == "confirmado"
 
 
 def test_cancelar_nao_apaga(conn, atendente):
     total_antes = repositorio.contar_agendamentos(conn)
-    id_ag = _um_agendamento_de_hoje(conn, "confirmado")
-    servicos.cancelar(conn, [id_ag], "Tutor pediu por telefone", atendente)
+    id_ag = _um_agendamento_de_hoje(conn, "confirmado", ja_comecou=False)
+    servicos.cancelar(conn, [id_ag], "Tutor pediu por telefone", atendente, _agora())
     assert repositorio.contar_agendamentos(conn) == total_antes  # RN04: nada é excluído
     assert _status(conn, id_ag) == "cancelado"
     ultimo = consultar_um(conn, "SELECT motivo FROM historico_agendamento WHERE id_agendamento = %s "
@@ -113,7 +116,7 @@ def test_cancelar_nao_apaga(conn, atendente):
 def test_atendimento_concluido_nao_pode_ser_cancelado(conn, atendente):
     id_ag = _um_agendamento_de_hoje(conn, "concluido")
     with pytest.raises(ErroRegra):
-        servicos.cancelar(conn, [id_ag], "Engano", atendente)
+        servicos.cancelar(conn, [id_ag], "Engano", atendente, _agora())
 
 
 def test_mais_faltaram(conn):
@@ -317,7 +320,7 @@ def test_cancelamento_libera_o_horario(conn, atendente):
              "inicio": ocupado["data_hora_inicio"]}
     with pytest.raises(ErroRegra):
         servicos.agendar(conn, dados, atendente, _agora())
-    servicos.cancelar(conn, [ocupado["id_agendamento"]], "Tutor desistiu", atendente)
+    servicos.cancelar(conn, [ocupado["id_agendamento"]], "Tutor desistiu", atendente, _agora())
     assert servicos.agendar(conn, dados, atendente, _agora())  # a vaga voltou (RN03)
 
 
@@ -366,3 +369,59 @@ def test_horarios_para_agendar_tiram_o_tosador_e_o_pet(conn):
     assert set(com_nina) <= set(sem_pet)
     assert all(not (12 * 60 < m < 14 * 60) for m in com_nina)  # Nina tem banho às 13:00 com o Renato
     assert servicos.horarios_para_agendar(conn, hoje - timedelta(days=1), aline, 60, _agora()) == []
+
+
+# ---------------------------------------------------------------- falta, concluído e cancelar no horário certo
+
+def _status(conn, id_agendamento):
+    return consultar_um(conn, "SELECT status FROM agendamento WHERE id_agendamento = %s",
+                        (id_agendamento,))["status"]
+
+
+def test_registrar_falta_conta_em_mais_faltaram(conn, atendente):
+    id_ag = _um_agendamento_de_hoje(conn, "confirmado", ja_comecou=True)
+    tutor = consultar_um(conn, "SELECT c.nome FROM agendamento a JOIN pet p ON p.id_pet = a.id_pet "
+                               "JOIN cliente c ON c.id_cliente = p.id_cliente WHERE a.id_agendamento = %s",
+                         (id_ag,))["nome"]
+
+    def faltas():
+        linha = consultar_um(conn, "SELECT total_faltas FROM vw_faltas_por_cliente WHERE cliente = %s", (tutor,))
+        return linha["total_faltas"] if linha else 0
+
+    antes = faltas()
+    assert servicos.registrar_falta(conn, [id_ag], atendente, _agora()) == 1
+    assert _status(conn, id_ag) == "faltou"
+    assert faltas() == antes + 1
+    ultimo = consultar_um(conn, "SELECT status_anterior, status_novo FROM historico_agendamento "
+                                "WHERE id_agendamento = %s ORDER BY id_historico DESC LIMIT 1", (id_ag,))
+    assert ultimo == {"status_anterior": "confirmado", "status_novo": "faltou"}
+
+
+def test_falta_e_concluir_so_depois_do_horario(conn, atendente):
+    futuro = _um_agendamento_de_hoje(conn, "confirmado", ja_comecou=False)
+    with pytest.raises(ErroRegra, match="só pode ser registrada depois"):
+        servicos.registrar_falta(conn, [futuro], atendente, _agora())
+    with pytest.raises(ErroRegra, match="só pode ser concluído depois"):
+        servicos.concluir(conn, [futuro], atendente, _agora())
+    assert _status(conn, futuro) == "confirmado"
+
+
+def test_concluir_atendimento(conn, atendente):
+    id_ag = _um_agendamento_de_hoje(conn, "confirmado", ja_comecou=True)
+    servicos.concluir(conn, [id_ag], atendente, _agora())
+    assert _status(conn, id_ag) == "concluido"
+    with pytest.raises(ErroRegra):  # concluído não muda mais
+        servicos.registrar_falta(conn, [id_ag], atendente, _agora())
+
+
+def test_cancelar_um_agendamento_confirmado_antes_do_horario(conn, atendente):
+    id_ag = _um_agendamento_de_hoje(conn, "confirmado", ja_comecou=False)
+    servicos.cancelar(conn, [id_ag], "Tutor ligou desmarcando", atendente, _agora())
+    assert _status(conn, id_ag) == "cancelado"
+
+
+def test_nao_cancela_depois_que_o_horario_comecou(conn, atendente):
+    id_ag = _um_agendamento_de_hoje(conn, "confirmado", ja_comecou=True)
+    with pytest.raises(ErroRegra, match="já começou"):
+        servicos.cancelar(conn, [id_ag], "Atrasou", atendente, _agora())
+    assert _status(conn, id_ag) == "confirmado"

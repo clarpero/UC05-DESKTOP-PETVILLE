@@ -76,6 +76,13 @@ def agenda_do_dia(conn, dia):
     )
 
 
+def obter_agendamentos(conn, ids):
+    if not ids:
+        return []
+    marcadores = ", ".join(["%s"] * len(ids))
+    return consultar(conn, SELECT_AGENDAMENTO + f"WHERE a.id_agendamento IN ({marcadores})", tuple(ids))
+
+
 def agendamentos_a_confirmar(conn, dia):
     inicio, fim = limites_do_dia(dia)
     return consultar(

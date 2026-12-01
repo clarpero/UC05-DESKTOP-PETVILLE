@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.4.0] - 2026-12-01
+
+### Adicionado
+- Menu no bloco da agenda (clicar no bloco): antes do horário, **Confirmar**, **Remarcar** e
+  **Cancelar**; depois que o horário começou, **Concluir atendimento** e **Registrar falta**.
+- `servicos.acoes_possiveis`, `servicos.registrar_falta` e `servicos.concluir`. A falta pede
+  confirmação e passa a contar em "Mais faltaram" e na ficha do cliente.
+- Cancelar um agendamento já confirmado (pelo menu do bloco).
+- Testes do menu, da falta e do concluído: 155 no total.
+
+### Alterado
+- `servicos.cancelar` recusa cancelar depois que o horário começou e recebe a hora atual.
+
 ## [1.3.1] - 2026-12-01
 
 ### Corrigido

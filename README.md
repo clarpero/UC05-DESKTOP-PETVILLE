@@ -188,6 +188,7 @@ O caminho inteiro numa tabela, na ordem em que aconteceu. A explicação de cada
 | Ambiente | 29 | Banco de dados só local: scripts dentro do programa e cópias do banco fora do Git |
 | Agendamento | 30 | Cadastro de agendamento: só horários livres, sem choque de horário para o tosador nem para o pet |
 | Agendamento | 31 | Correção: confirmar e cancelar só os pets marcados no cartão do tutor |
+| Agendamento | 32 | Menu no bloco da agenda: concluir, registrar falta e cancelar no horário certo |
 
 ---
 
@@ -495,6 +496,27 @@ Por trás:
 - **Confirmar todos continua sendo um clique**, porque as caixas já vêm marcadas.
 - **Testado:** o cartão envia só os marcados; e, na agenda com o banco de teste, confirmar Belinha e Billy deixa a Nina a confirmar, e cancelar a Nina não mexe nos outros dois (138 testes).
 
+### Etapa 32 — Falta, concluído e cancelar pelo bloco da agenda
+
+**O problema:** os agendamentos novos ficavam "agendado" ou "confirmado" para sempre, mesmo depois do horário. Não havia como registrar a falta, então o controle de faltas (RF04), um dos principais problemas da cliente, não funcionava para eles. E um agendamento já confirmado não podia ser cancelado.
+
+**O que foi feito:** clicar num bloco da agenda abre um menu com o que dá para fazer com ele, conforme o status e o horário (`servicos.acoes_possiveis`):
+
+| Quando | Ações |
+|---|---|
+| Antes do horário | **Confirmar** (se ainda não foi), **Remarcar** e **Cancelar** |
+| Depois que o horário começou | **Concluir atendimento** e **Registrar falta** |
+| Concluído ou falta | Nada: o status não muda mais |
+
+- `servicos.registrar_falta` e `servicos.concluir` só aceitam agendamentos cujo horário já começou. A falta pede confirmação, porque conta em "Mais faltaram".
+- `servicos.cancelar` passou a recusar cancelar depois que o horário começou: aí o certo é concluir ou registrar a falta.
+- Todas as mudanças passam pelo `repositorio.mudar_status`, que grava o histórico na mesma transação (RN04).
+
+**Por quê:**
+- **Sem registrar a falta, não existe controle de faltas.** Agora a falta entra no histórico do cliente, na etiqueta da ficha e na lista "Mais faltaram".
+- **Cada ação no seu momento:** não dá para registrar falta de quem ainda nem chegou na hora, nem cancelar um atendimento que já começou. As regras ficam no `servicos.py`; a tela só mostra o que é permitido.
+- **Testado:** as ações por status e horário, a falta entrando em "Mais faltaram", concluir, cancelar um confirmado e as recusas fora de hora (155 testes).
+
 ---
 
 ## Regras do sistema (resumo)
@@ -508,7 +530,8 @@ Por trás:
 | RF05 Uma coluna por tosador ativo | `servicos.montar_agenda` |
 | RF03, RF07 Agendar: pet, serviço, tosador e só horários livres | `servicos.horarios_para_agendar`, `servicos.agendar` |
 | RN03 Sem choque de horário para o tosador (nem para o pet) | `repositorio.inserir_agendamento` |
-| RF08, RN04 Cancelar com motivo, nunca apagar | `servicos.cancelar`, `repositorio.mudar_status` |
+| RF08, RN04 Cancelar com motivo, nunca apagar, só antes do horário | `servicos.cancelar`, `repositorio.mudar_status` |
+| RF04 Falta e atendimento concluído, só depois do horário | `servicos.registrar_falta`, `servicos.concluir`, `servicos.acoes_possiveis` |
 | RF09 Agendamentos agrupados por tutor; os botões valem para os pets marcados | `servicos.agrupar_por_tutor`, `CartaoConfirmacao.marcados` |
 | RN05 Status com nome e cor | `formatacao.NOMES_STATUS`, `tema.STATUS` |
 | RN06 Histórico do cliente | `repositorio.historico_do_cliente`, `servicos.texto_do_registro` |
@@ -520,17 +543,11 @@ Por trás:
 
 O que falta, na ordem sugerida, seguindo as mesmas camadas: SQL no `repositorio.py`, regra no `servicos.py`, tela em `petville/ui`, e um teste para cada regra. Os botões de remarcar e editar já estão no lugar e hoje mostram o aviso "próxima etapa".
 
-### Etapa 32 — Remarcação em grupo (RF04, RF09)
+### Etapa 33 — Remarcação em grupo (RF04, RF09)
 
 **O que fazer:** o botão **Remarcar** do cartão do tutor abre os pets marcados juntos.
 
 **Onde:** `repositorio.remarcar`. Na mesma transação, o horário antigo vira `remarcado` (com histórico) e o novo é criado apontando para ele em `id_agendamento_origem`. O cartão já entrega os agendamentos marcados do tutor.
-
-### Etapa 33 — Falta e atendimento concluído
-
-**O que fazer:** clicar num bloco da agenda abre um menu com **Registrar falta**, **Concluir** e **Cancelar** (hoje só dá para cancelar pelo cartão "A confirmar", ou seja, antes de o agendamento ser confirmado).
-
-**Onde:** novas funções em `servicos.py` usando `repositorio.mudar_status`, como o `confirmar` e o `cancelar` já fazem (agendado ou confirmado → faltou ou concluído). O `cancelar` já aceita agendamentos confirmados.
 
 ### Etapa 34 — Edições e troca de líder
 

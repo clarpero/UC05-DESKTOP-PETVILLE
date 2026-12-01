@@ -8,7 +8,7 @@ tosador. Um agendamento de 60 minutos ocupa 2 linhas e um de 90 ocupa 3
 from datetime import timedelta
 from math import ceil
 
-from PySide6.QtCore import QLocale, Qt, Signal
+from PySide6.QtCore import QLocale, QPoint, Qt, Signal
 from PySide6.QtGui import QColor, QFont
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -18,6 +18,8 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QInputDialog,
     QLabel,
+    QMenu,
+    QMessageBox,
     QScrollArea,
     QSizePolicy,
     QTableWidget,
@@ -51,10 +53,17 @@ _LOCAL = QLocale(QLocale.Language.Portuguese, QLocale.Country.Brazil)
 
 
 class BlocoAgendamento(QFrame):
-    """Um agendamento na agenda: pet e serviço em cima, tutor e status embaixo."""
+    """Um agendamento na agenda: pet e serviço em cima, tutor e status embaixo.
+
+    Clicar no bloco abre o menu com o que dá para fazer com ele (concluir, falta, cancelar...).
+    """
+
+    clicado = Signal(dict, QPoint)  # o agendamento e onde abrir o menu
 
     def __init__(self, ag):
         super().__init__()
+        self.ag = ag
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setProperty("bloco_agenda", True)
         self.setProperty("bloco", ag["status"])
         layout = QVBoxLayout(self)
@@ -71,8 +80,14 @@ class BlocoAgendamento(QFrame):
         self.setToolTip(
             f"{formatacao.hora(ag['data_hora_inicio'])} às {formatacao.hora(fim)} · {ag['pet']} ({ag['servico']})\n"
             f"Tutor: {ag['tutor']} · {formatacao.telefone(ag['telefone'])}\n"
-            f"Status: {NOMES_STATUS[ag['status']]}"
+            f"Status: {NOMES_STATUS[ag['status']]}\n"
+            "Clique para ver o que dá para fazer"
         )
+
+    def mousePressEvent(self, evento):  # noqa: N802
+        if evento.button() == Qt.MouseButton.LeftButton:
+            self.clicado.emit(self.ag, evento.globalPosition().toPoint())
+        super().mousePressEvent(evento)
 
 
 def _com_margem(widget):
@@ -329,7 +344,7 @@ class PaginaAgenda(QWidget):
             for ag in coluna["agendamentos"]:
                 self._colocar(linha=(ag["inicio"] - config.ABERTURA) // config.INTERVALO,
                               duracao=min(ag["fim"], config.FECHAMENTO) - ag["inicio"],
-                              coluna=numero, widget=BlocoAgendamento(ag))
+                              coluna=numero, widget=self._bloco(ag))
             for inicio, fim in coluna["livres"]:
                 livre = botao("+ Livre para encaixe", None)
                 livre.setProperty("livre", True)
@@ -338,6 +353,11 @@ class PaginaAgenda(QWidget):
                                  f"{formatacao.minutos(fim)}")
                 livre.clicked.connect(lambda _=False, t=coluna["id"], m=inicio: self.novo_agendamento(t, m))
                 self._colocar((inicio - config.ABERTURA) // config.INTERVALO, fim - inicio, numero, livre)
+
+    def _bloco(self, ag):
+        bloco = BlocoAgendamento(ag)
+        bloco.clicado.connect(self.abrir_menu)
+        return bloco
 
     def _item_hora(self, linha, atual):
         minuto = config.ABERTURA + linha * config.INTERVALO
@@ -407,6 +427,56 @@ class PaginaAgenda(QWidget):
             self.dia = dialogo.dia  # mostra o dia em que o agendamento foi feito
             self.atualizar()
 
+    ACOES = {
+        "confirmar": "Confirmar",
+        "remarcar": "Remarcar",
+        "cancelar": "Cancelar…",
+        "concluir": "Concluir atendimento",
+        "faltou": "Registrar falta…",
+    }
+
+    def montar_menu(self, ag):
+        """O menu do bloco: só as ações que valem para o status e o horário (servicos.acoes_possiveis)."""
+        menu = QMenu(self)
+        titulo = menu.addAction(f"{formatacao.hora(ag['data_hora_inicio'])} · {ag['pet']} · {ag['tutor']}")
+        titulo.setEnabled(False)
+        menu.addSeparator()
+        acoes = servicos.acoes_possiveis(ag, config.agora())
+        for acao in acoes:
+            item = menu.addAction(self.ACOES[acao])
+            item.triggered.connect(lambda _=False, a=acao: self.executar(a, ag))
+        if not acoes:
+            texto = {"concluido": "Atendimento concluído", "faltou": "Falta registrada"}.get(ag["status"], "")
+            menu.addAction(f"{texto}: nada a fazer").setEnabled(False)
+        return menu
+
+    def abrir_menu(self, ag, posicao):
+        self.montar_menu(ag).exec(posicao)
+
+    def executar(self, acao, ag):
+        if acao == "confirmar":
+            self.confirmar([ag])
+        elif acao == "remarcar":
+            aviso_proxima_etapa(self, "A remarcação (RF09)")
+        elif acao == "cancelar":
+            self.cancelar([ag])
+        elif acao == "concluir":
+            self._mudar(servicos.concluir, ag)
+        elif acao == "faltou":
+            resposta = QMessageBox.question(
+                self, "Registrar falta",
+                f"Registrar a falta de {ag['pet']} ({formatacao.hora(ag['data_hora_inicio'])}, {ag['servico']})?\n\n"
+                f"Ela conta no histórico de faltas de {ag['tutor']} e na lista \"Mais faltaram\".")
+            if resposta == QMessageBox.StandardButton.Yes:
+                self._mudar(servicos.registrar_falta, ag)
+
+    def _mudar(self, funcao, ag):
+        try:
+            funcao(self.conn, [ag["id_agendamento"]], self.funcionario, config.agora())
+        except Exception as erro:
+            mostrar_erro(self, erro)
+        self.atualizar()
+
     def confirmar(self, itens):
         """RF04: confirma só os agendamentos marcados no cartão do tutor."""
         try:
@@ -427,7 +497,8 @@ class PaginaAgenda(QWidget):
         if not ok:
             return
         try:
-            servicos.cancelar(self.conn, [item["id_agendamento"] for item in itens], motivo, self.funcionario)
+            servicos.cancelar(self.conn, [item["id_agendamento"] for item in itens], motivo, self.funcionario,
+                              config.agora())
         except ErroPetVille as erro:
             mostrar_erro(self, erro)
             return

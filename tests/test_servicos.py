@@ -118,3 +118,28 @@ def test_so_horarios_que_ainda_nao_comecaram():
     livres = _horas(servicos.inicios_livres([], 60, ABRE, FECHA, depois_de=11 * 60 + 20))
     assert livres[0] == "11:30"
     assert _horas(servicos.inicios_livres([], 60, ABRE, FECHA, depois_de=11 * 60 + 30))[0] == "12:00"
+
+
+# ---------------------------------------------------------------- ações do bloco da agenda
+
+def _ag(status, hora):
+    return {"status": status, "data_hora_inicio": datetime(2026, 12, 1, hora, 0)}
+
+
+AGORA = datetime(2026, 12, 1, 11, 20)
+
+
+def test_antes_do_horario_confirmar_remarcar_e_cancelar():
+    assert servicos.acoes_possiveis(_ag("agendado", 13), AGORA) == ["confirmar", "remarcar", "cancelar"]
+    assert servicos.acoes_possiveis(_ag("confirmado", 13), AGORA) == ["remarcar", "cancelar"]
+
+
+def test_depois_do_horario_concluir_ou_registrar_falta():
+    assert servicos.acoes_possiveis(_ag("confirmado", 10), AGORA) == ["concluir", "faltou"]
+    assert servicos.acoes_possiveis(_ag("agendado", 10), AGORA) == ["concluir", "faltou"]
+
+
+@pytest.mark.parametrize("status", ["concluido", "faltou", "cancelado", "remarcado"])
+def test_status_final_nao_tem_acao(status):
+    assert servicos.acoes_possiveis(_ag(status, 10), AGORA) == []
+    assert servicos.acoes_possiveis(_ag(status, 13), AGORA) == []

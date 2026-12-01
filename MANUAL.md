@@ -23,7 +23,7 @@ A aba **Agenda** abre sozinha. Cada coluna é um tosador; cada linha vale 30 min
 - Use **<** e **>** para ir para o dia anterior ou o seguinte, e **Hoje** para voltar.
 - O horário de agora aparece em **laranja** na coluna das horas.
 - Cada bloco mostra o pet, o serviço, o tutor e o status: **Agendado**, **Confirmado**, **Concluído** ou **Faltou**.
-- **"+ Livre para encaixe"** mostra onde cabe pelo menos 1 hora de atendimento. Clique nele para agendar naquele horário (veja a seção 3).
+- **"+ Livre para encaixe"** mostra onde cabe pelo menos 1 hora de atendimento. Clique nele para agendar naquele horário (veja a seção 3). Clique num **bloco** para concluir, registrar falta ou cancelar (seção 5).
 
 ## 3. Agendar um horário
 
@@ -57,7 +57,19 @@ O agendamento nunca é apagado. O cancelamento fica no histórico do cliente, co
 
 Abaixo dos cartões, **Mais faltaram** mostra os clientes com mais faltas nos últimos 90 dias. Vale confirmar esses com mais atenção.
 
-## 5. Achar um cliente
+## 5. Durante o dia: concluir, registrar falta e cancelar
+
+Clique no **bloco** do agendamento na agenda. Abre um menu só com o que dá para fazer naquele momento:
+
+- **Antes do horário:** **Confirmar** (se ainda não foi), **Remarcar** e **Cancelar** (pede o motivo). Use o **Cancelar** daqui para um agendamento que já tinha sido confirmado.
+- **Depois que o horário começou:**
+  - o pet foi atendido: **Concluir atendimento**;
+  - o tutor não trouxe o pet: **Registrar falta** (o programa pergunta antes, porque a falta conta no histórico do cliente e em **Mais faltaram**).
+- **Concluído ou falta:** não muda mais.
+
+Registre as faltas no mesmo dia: é assim que a lista de quem mais falta fica confiável.
+
+## 6. Achar um cliente
 
 Digite na **busca** do alto da janela: parte do **nome do tutor**, do **telefone** ou do **nome do pet**. Não precisa apertar Enter: o resultado aparece na aba **Clientes**.
 
@@ -69,7 +81,7 @@ Clique no cliente da lista para ver a ficha:
 
 Para voltar à lista completa, clique em **Limpar busca**.
 
-## 6. Cadastrar um cliente novo
+## 7. Cadastrar um cliente novo
 
 1. Na aba **Clientes**, clique em **+ Novo cliente**.
 2. Preencha **nome completo** e **telefone** (obrigatórios). CPF e e-mail são opcionais.
@@ -79,7 +91,7 @@ Para voltar à lista completa, clique em **Limpar busca**.
 
 Para adicionar um pet a um cliente que já existe, abra a ficha e clique em **+ Adicionar pet**.
 
-## 7. Funcionários (só o líder da recepção)
+## 8. Funcionários (só o líder da recepção)
 
 A aba **Funcionários** só aparece para o líder.
 
@@ -88,7 +100,7 @@ A aba **Funcionários** só aparece para o líder.
 - **Reativar:** devolve o acesso.
 - Só pode haver **um líder**, e ele precisa ser atendente. O líder e você mesmo não podem ser desativados.
 
-## 8. O que fazer em cada mensagem
+## 9. O que fazer em cada mensagem
 
 | Mensagem | O que fazer |
 |---|---|
@@ -103,6 +115,8 @@ A aba **Funcionários** só aparece para o líder.
 | (tosador) já atende (pet) das ... às ... | Outra pessoa agendou esse horário enquanto a janela estava aberta. A lista de horários já foi atualizada: escolha outro. |
 | (pet) já tem (serviço) com (tosador) das ... às ... | O pet já está em outro atendimento nesse horário. Escolha outro horário. |
 | Esse horário já passou. | Escolha um horário mais tarde ou outro dia. |
+| O horário de (pet) já começou: em vez de cancelar, conclua o atendimento ou registre a falta. | Depois do horário, não se cancela: use **Concluir atendimento** ou **Registrar falta** no bloco da agenda. |
+| (pet) está marcado para as ...: a falta só pode ser registrada depois desse horário. | Espere o horário do atendimento. Se o tutor avisou que não vem, use **Cancelar**. |
 | Nenhum horário livre para (tosador) neste dia. | Tente outro tosador, outro dia ou um serviço mais curto. |
 | ... entra na próxima etapa do projeto. | A função ainda não está pronta nesta versão. Use o caderno só para esse caso, por enquanto. |
 | O MySQL não respondeu em localhost:3306. | O MySQL está desligado. Ligue o serviço do MySQL (ou peça ao suporte) e abra o programa de novo. |

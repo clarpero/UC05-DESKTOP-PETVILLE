@@ -140,15 +140,63 @@ def confirmar(conn, ids, funcionario):
     return repositorio.mudar_status(conn, ids, "confirmado", ("agendado",), funcionario["id_funcionario"])
 
 
-def cancelar(conn, ids, motivo, funcionario):
-    """RN04 e RF08: cancelar não apaga; grava quem cancelou, quando e por quê."""
+def acoes_possiveis(ag, agora):
+    """O que dá para fazer com um agendamento da agenda, pelo status e pelo horário.
+
+    Antes do horário: confirmar (se ainda não foi), remarcar e cancelar.
+    Depois que o horário começou: concluir ou registrar a falta.
+    Falta, concluído, cancelado e remarcado não mudam mais.
+    """
+    if ag["status"] not in ("agendado", "confirmado"):
+        return []
+    if ag["data_hora_inicio"] > agora:
+        return (["confirmar"] if ag["status"] == "agendado" else []) + ["remarcar", "cancelar"]
+    return ["concluir", "faltou"]
+
+
+def _exigir_horario(conn, ids, agora, ja_comecou, mensagem):
+    """Confere o horário de cada agendamento antes de mudar o status."""
+    for ag in repositorio.obter_agendamentos(conn, ids):
+        if (ag["data_hora_inicio"] <= agora) != ja_comecou:
+            raise ErroRegra(mensagem.format(pet=ag["pet"], hora=formatacao.hora(ag["data_hora_inicio"])))
+
+
+def cancelar(conn, ids, motivo, funcionario, agora):
+    """RN04 e RF08: cancelar não apaga; grava quem cancelou, quando e por quê.
+
+    Só antes do horário: depois que ele começou, o certo é concluir ou registrar a falta.
+    """
     motivo = " ".join((motivo or "").split())
     if not motivo:
         raise ErroValidacao("motivo", "Informe o motivo do cancelamento.")
+    _exigir_horario(conn, ids, agora, False, "O horário de {pet} ({hora}) já começou: em vez de cancelar, "
+                                             "conclua o atendimento ou registre a falta.")
     alterados = repositorio.mudar_status(conn, ids, "cancelado", ("agendado", "confirmado"),
                                          funcionario["id_funcionario"], motivo)
     if alterados == 0:
         raise ErroRegra("Nenhum agendamento foi cancelado: eles já foram atendidos, cancelados ou remarcados.")
+    return alterados
+
+
+def registrar_falta(conn, ids, funcionario, agora):
+    """RF04: o tutor não trouxe o pet. Só depois do horário marcado; conta em "Mais faltaram"."""
+    _exigir_horario(conn, ids, agora, True, "{pet} está marcado para as {hora}: a falta só pode ser registrada "
+                                            "depois desse horário.")
+    alterados = repositorio.mudar_status(conn, ids, "faltou", ("agendado", "confirmado"),
+                                         funcionario["id_funcionario"])
+    if alterados == 0:
+        raise ErroRegra("Nenhuma falta foi registrada: o agendamento já foi atendido, cancelado ou remarcado.")
+    return alterados
+
+
+def concluir(conn, ids, funcionario, agora):
+    """O atendimento aconteceu. Só depois do horário marcado."""
+    _exigir_horario(conn, ids, agora, True, "{pet} está marcado para as {hora}: o atendimento só pode ser "
+                                            "concluído depois desse horário.")
+    alterados = repositorio.mudar_status(conn, ids, "concluido", ("agendado", "confirmado"),
+                                         funcionario["id_funcionario"])
+    if alterados == 0:
+        raise ErroRegra("Nada foi concluído: o agendamento já foi atendido, cancelado ou remarcado.")
     return alterados
 
 
