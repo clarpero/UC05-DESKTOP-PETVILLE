@@ -40,6 +40,7 @@ from petville.ui.componentes import (
     icone,
     limpar_layout,
     mostrar_erro,
+    polir,
     rotulo,
     separador,
 )
@@ -99,13 +100,54 @@ def _com_margem(widget):
     return caixa
 
 
+class LinhaPet(QFrame):
+    """Um pet no cartão "A confirmar hoje": a linha inteira marca e desmarca, não só a caixa.
+
+    A linha marcada fica destacada (fundo amarelo), para o estado não depender só do
+    desenho da caixa de marcar.
+    """
+
+    mudou = Signal()
+
+    def __init__(self, texto):
+        super().__init__()
+        self.setProperty("linha_pet", True)
+        self.setProperty("marcada", False)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setToolTip("Clique para marcar ou desmarcar este pet")
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(6, 4, 6, 4)
+        layout.setSpacing(8)
+        self.caixa = QCheckBox()
+        self.caixa.setAccessibleName(texto)
+        self.caixa.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.caixa.toggled.connect(self._ao_mudar)
+        layout.addWidget(self.caixa)
+        layout.addWidget(TextoCortado(texto), 1)
+
+    def mousePressEvent(self, evento):  # noqa: N802 (nome do Qt)
+        evento.accept()  # fica com o clique, para receber a soltura do botão
+
+    def mouseReleaseEvent(self, evento):  # noqa: N802
+        # clique no texto ou no espaço da linha; o clique na própria caixa ela mesma trata
+        if evento.button() == Qt.MouseButton.LeftButton and self.rect().contains(evento.position().toPoint()):
+            self.caixa.toggle()
+        super().mouseReleaseEvent(evento)
+
+    def _ao_mudar(self, marcada):
+        self.setProperty("marcada", marcada)
+        polir(self)
+        self.mudou.emit()
+
+
 class CartaoConfirmacao(QFrame):
     """Um tutor com os agendamentos do dia ainda não confirmados.
 
     RF09: os pets do mesmo tutor aparecem juntos, para tratar todos numa ligação só.
-    Cada pet tem uma caixa de marcar, já marcada: Confirmar, Remarcar e Cancelar agem
-    só nos pets marcados (o tutor pode confirmar dois pets e desistir do terceiro).
-    Os sinais enviam os agendamentos marcados (dicionários com id, pet, horário...).
+    Com mais de um agendamento, cada pet é uma linha de marcar, e as linhas começam
+    desmarcadas: a atendente marca os pets que o tutor respondeu (ou "Marcar todos").
+    Confirmar, Remarcar e Cancelar agem só nos pets marcados e ficam desligados sem
+    nenhum marcado. Os sinais enviam os agendamentos marcados (dicionários com id, pet...).
     """
 
     confirmar = Signal(list)
@@ -138,24 +180,28 @@ class CartaoConfirmacao(QFrame):
         layout.addLayout(telefone)
 
         varios = len(self.itens) > 1
+        self.linhas = []
         for item in self.itens:
             texto = (f"{formatacao.hora(item['data_hora_inicio'])} · {item['pet']} · {item['servico']} · "
                      f"{formatacao.primeiro_nome(item['profissional'])}")
-            linha = QHBoxLayout()
-            linha.setSpacing(8)
             if varios:
-                caixa = QCheckBox()
-                caixa.setChecked(True)
-                caixa.setToolTip("Desmarque o pet que o tutor não confirmou")
-                caixa.setAccessibleName(texto)
-                caixa.setCursor(Qt.CursorShape.PointingHandCursor)
-                caixa.toggled.connect(self._atualizar_botoes)
-                self.caixas[item["id_agendamento"]] = caixa
-                linha.addWidget(caixa)
-            linha.addWidget(TextoCortado(texto), 1)
-            layout.addLayout(linha)
+                linha = LinhaPet(texto)
+                linha.mudou.connect(self._atualizar_botoes)
+                self.caixas[item["id_agendamento"]] = linha.caixa
+                self.linhas.append(linha)
+                layout.addWidget(linha)
+            else:
+                layout.addWidget(TextoCortado(texto))
+
+        self.aviso = rotulo("", "ajuda", quebra=True)
+        self.todos = botao("Marcar todos", "secundario", "pequeno")
+        self.todos.clicked.connect(self._marcar_todos)
         if varios:
-            layout.addWidget(rotulo("Os botões valem para os pets marcados.", "ajuda"))
+            dica = QHBoxLayout()
+            dica.setSpacing(6)
+            dica.addWidget(self.aviso, 1)
+            dica.addWidget(self.todos, 0, Qt.AlignmentFlag.AlignTop)
+            layout.addLayout(dica)
 
         acoes = QHBoxLayout()
         acoes.setSpacing(6)
@@ -169,6 +215,7 @@ class CartaoConfirmacao(QFrame):
             acoes.addWidget(b)
         acoes.addStretch()
         layout.addLayout(acoes)
+        self._atualizar_botoes()
 
     def marcados(self):
         """Os agendamentos marcados. Com um só no cartão, é ele."""
@@ -176,10 +223,22 @@ class CartaoConfirmacao(QFrame):
             return list(self.itens)
         return [item for item in self.itens if self.caixas[item["id_agendamento"]].isChecked()]
 
+    def _marcar_todos(self):
+        marcar = len(self.marcados()) < len(self.itens)  # se já estão todos, o botão desmarca
+        for caixa in self.caixas.values():
+            caixa.setChecked(marcar)
+
     def _atualizar_botoes(self):
-        algum = bool(self.marcados())
+        if not self.caixas:
+            return
+        quantos = len(self.marcados())
         for b in self.botoes.values():
-            b.setEnabled(algum)
+            b.setEnabled(quantos > 0)
+        self.todos.setText("Desmarcar todos" if quantos == len(self.itens) else "Marcar todos")
+        if quantos == 0:
+            self.aviso.setText("Marque os pets que o tutor respondeu.")
+        else:
+            self.aviso.setText(f"{quantos} de {len(self.itens)} pets marcados.")
 
 
 class PaginaAgenda(QWidget):

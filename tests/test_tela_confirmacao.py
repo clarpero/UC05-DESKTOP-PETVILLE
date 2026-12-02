@@ -1,8 +1,10 @@
-"""Painel "A confirmar hoje": os botões valem só para os pets marcados no cartão do tutor."""
+"""Painel "A confirmar hoje": os pets começam desmarcados e os botões valem só para os marcados."""
 
 from datetime import datetime, time
 
 import pytest
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QInputDialog
 
 from petville import config, servicos
@@ -23,30 +25,59 @@ def _ouvir(sinal):
     return recebidos
 
 
-def test_comeca_com_todos_os_pets_marcados(qapp):
+def test_comeca_sem_pets_marcados(qapp):
+    """A atendente marca os pets que o tutor respondeu; nada é confirmado sem querer."""
+    cartao = CartaoConfirmacao(_grupo("Belinha", "Billy", "Nina"))
+    assert not any(caixa.isChecked() for caixa in cartao.caixas.values())
+    assert not any(b.isEnabled() for b in cartao.botoes.values())
+    assert cartao.aviso.text() == "Marque os pets que o tutor respondeu."
+
+
+def test_marcar_todos_confirma_os_tres(qapp):
     cartao = CartaoConfirmacao(_grupo("Belinha", "Billy", "Nina"))
     confirmados = _ouvir(cartao.confirmar)
+    cartao.todos.click()
+    assert cartao.todos.text() == "Desmarcar todos"
     cartao.botoes["confirmar"].click()
-    assert confirmados == [[1, 2, 3]]  # uma ligação confirma todos, como antes
+    assert confirmados == [[1, 2, 3]]
+    cartao.todos.click()
+    assert not any(caixa.isChecked() for caixa in cartao.caixas.values())
 
 
 def test_confirmar_so_os_pets_marcados(qapp):
     cartao = CartaoConfirmacao(_grupo("Belinha", "Billy", "Nina"))
     confirmados, cancelados = _ouvir(cartao.confirmar), _ouvir(cartao.cancelar)
-    cartao.caixas[3].setChecked(False)  # a Nina está doente
+    cartao.caixas[1].setChecked(True)
+    cartao.caixas[2].setChecked(True)  # a Nina está doente: fica de fora
+    assert cartao.aviso.text() == "2 de 3 pets marcados."
     cartao.botoes["confirmar"].click()
     cartao.botoes["cancelar"].click()
     assert confirmados == [[1, 2]]
     assert cancelados == [[1, 2]]
 
 
+def test_clicar_na_linha_ou_na_caixa_marca_o_pet(qapp):
+    """O clique no texto do pet também marca; o clique na caixa marca uma vez só (não desfaz)."""
+    cartao = CartaoConfirmacao(_grupo("Belinha", "Billy"))
+    cartao.resize(300, 200)
+    cartao.show()
+    linha = cartao.linhas[1]
+    QTest.mouseClick(linha, Qt.MouseButton.LeftButton, pos=QPoint(linha.width() - 20, linha.height() // 2))
+    assert [c.isChecked() for c in cartao.caixas.values()] == [False, True]
+    assert linha.property("marcada") is True  # a linha fica destacada
+    caixa = cartao.linhas[0].caixa
+    QTest.mouseClick(caixa, Qt.MouseButton.LeftButton, pos=caixa.rect().center())
+    assert [c.isChecked() for c in cartao.caixas.values()] == [True, True]
+    QTest.mouseClick(linha, Qt.MouseButton.LeftButton, pos=QPoint(linha.width() - 20, linha.height() // 2))
+    assert [c.isChecked() for c in cartao.caixas.values()] == [True, False]
+
+
 def test_sem_pet_marcado_os_botoes_ficam_desligados(qapp):
     cartao = CartaoConfirmacao(_grupo("Belinha", "Billy"))
-    for caixa in cartao.caixas.values():
-        caixa.setChecked(False)
-    assert not any(b.isEnabled() for b in cartao.botoes.values())
     cartao.caixas[2].setChecked(True)
     assert all(b.isEnabled() for b in cartao.botoes.values())
+    cartao.caixas[2].setChecked(False)
+    assert not any(b.isEnabled() for b in cartao.botoes.values())
 
 
 def test_um_agendamento_so_nao_tem_caixa(qapp):
@@ -86,8 +117,8 @@ def _status_do_leonardo(conn):
 @pytest.mark.integracao
 def test_confirmar_dois_pets_e_cancelar_o_terceiro(pagina, conn, monkeypatch):
     cartao = _cartao(pagina, "Leonardo Vieira")
-    nina = next(item["id_agendamento"] for item in cartao.itens if item["pet"] == "Nina")
-    cartao.caixas[nina].setChecked(False)
+    for item in cartao.itens:
+        cartao.caixas[item["id_agendamento"]].setChecked(item["pet"] != "Nina")
     cartao.botoes["confirmar"].click()
     assert _status_do_leonardo(conn) == {"Belinha": "confirmado", "Billy": "confirmado", "Nina": "agendado"}
 
@@ -98,6 +129,7 @@ def test_confirmar_dois_pets_e_cancelar_o_terceiro(pagina, conn, monkeypatch):
     monkeypatch.setattr(QInputDialog, "getText", responder)
     cartao = _cartao(pagina, "Leonardo Vieira")  # o cartão foi refeito: só a Nina continua a confirmar
     assert [item["pet"] for item in cartao.itens] == ["Nina"]
+    assert cartao.caixas == {}  # um pet só: sem caixa, os botões valem para ele
     cartao.botoes["cancelar"].click()
     assert "Nina" in perguntas[0] and "Belinha" not in perguntas[0]
     assert _status_do_leonardo(conn) == {"Belinha": "confirmado", "Billy": "confirmado", "Nina": "cancelado"}

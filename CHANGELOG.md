@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.7.1] - 2026-12-02
+
+### Corrigido
+- Cartão "A confirmar hoje" (relatado no Windows): não dava para marcar cada pet, e Confirmar e
+  Cancelar agiam em todos. O programa passa a usar o estilo base **Fusion** em todo sistema (o
+  estilo nativo do Windows 11 nem sempre redesenha a caixa de marcar estilizada pelo `.qss`).
+- A linha inteira do pet marca e desmarca (não só a caixa), e a linha marcada fica amarela.
+- Botões desligados ficam cinza, em vez de parecerem iguais aos ligados.
+
+### Alterado
+- As linhas dos pets começam **desmarcadas**; o cartão mostra quantos pets estão marcados e tem
+  "Marcar todos". Assim nenhum pet é confirmado ou cancelado sem a atendente escolher.
+- Print `02-agenda.png` com Belinha e Billy marcados.
 ## [1.7.0] - 2026-12-01
 
 ### Adicionado

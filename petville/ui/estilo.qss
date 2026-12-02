@@ -118,6 +118,11 @@ QPushButton[tamanho="pequeno"] {
 
 QPushButton[tipo="primario"][tamanho="pequeno"] { padding: 3px 8px; }  /* desconta a borda de 2px */
 
+/* desligado: cinza, para não parecer que o botão está quebrado quando nada acontece */
+QPushButton:disabled { background-color: $grade; color: $texto_suave; border-color: $borda; }
+QPushButton[tipo="primario"]:disabled { background-color: $grade; color: $texto_suave; }
+QPushButton[tipo="perigo"]:disabled { background-color: transparent; color: $texto_suave; }
+
 QPushButton[aba="true"] {
     background-color: transparent;
     color: $texto_suave;
@@ -323,6 +328,18 @@ QFrame[cartao_confirmacao="true"] {
     background-color: $superficie;
     border: 1px solid $borda;
     border-radius: 10px;
+}
+
+/* um pet do cartão: a linha inteira marca; marcada, fica amarela (não depende só da caixa) */
+QFrame[linha_pet="true"] {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+}
+QFrame[linha_pet="true"]:hover { background-color: $creme; }
+QFrame[linha_pet="true"][marcada="true"] {
+    background-color: $amarelo_claro;
+    border: 1px solid $amarelo;
 }
 
 /* ---------- menu do bloco da agenda ---------- */

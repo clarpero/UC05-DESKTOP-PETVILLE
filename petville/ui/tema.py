@@ -61,6 +61,10 @@ def carregar_fontes():
 
 
 def aplicar(app):
+    # O mesmo estilo base no Windows e no Linux. O estilo nativo do Windows 11 nem sempre
+    # redesenha a caixa de marcar estilizada pelo .qss depois do clique; o Fusion obedece
+    # ao .qss por inteiro, e as telas ficam iguais aos prints e aos testes.
+    app.setStyle("Fusion")
     carregar_fontes()
     fonte = QFont("Nunito")
     fonte.setPixelSize(13)

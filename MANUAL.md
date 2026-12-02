@@ -50,12 +50,14 @@ O agendamento novo aparece na agenda e em **A confirmar hoje** (ou no dia dele),
 À direita fica **A confirmar hoje**: os agendamentos que ainda não foram confirmados, **um cartão por tutor**.
 
 1. Ligue para o telefone do cartão.
-2. Quando o tutor tem mais de um pet no dia, cada pet tem uma **caixa de marcar**, já marcada. **Desmarque** o pet que ficou de fora.
-3. Se o tutor confirmar, clique em **Confirmar**: só os pets marcados são confirmados.
-4. Se o tutor desistir, deixe marcados só os pets que vão ser cancelados, clique em **Cancelar** e escreva o motivo (por exemplo, "Tutor viajou"). A janela mostra quais pets vão ser cancelados.
-5. Se o tutor pedir outro horário, deixe marcados os pets que vão mudar e clique em **Remarcar** (veja a seção 6).
+2. Quando o tutor tem mais de um pet no dia, cada pet tem uma linha com uma **caixa de marcar**. Elas começam **desmarcadas**. Clique na linha do pet (na caixa ou no texto) para marcar; a linha marcada fica amarela, e o cartão mostra quantos pets estão marcados. **Marcar todos** marca os pets de uma vez.
+3. Se o tutor confirmar, marque os pets dele e clique em **Confirmar**: só os pets marcados são confirmados.
+4. Se o tutor desistir, marque só os pets que vão ser cancelados, clique em **Cancelar** e escreva o motivo (por exemplo, "Tutor viajou"). A janela mostra quais pets vão ser cancelados.
+5. Se o tutor pedir outro horário, marque os pets que vão mudar e clique em **Remarcar** (veja a seção 6).
 
-Exemplo: o tutor confirma a Belinha e o Billy, mas a Nina está doente. Desmarque a Nina e clique em **Confirmar**. A Nina continua no cartão; depois, clique em **Cancelar** para ela, com o motivo "Pet doente".
+Sem nenhum pet marcado, os três botões ficam cinza e não fazem nada. Com um pet só no cartão, não há caixa: os botões valem para ele.
+
+Exemplo: o tutor confirma a Belinha e o Billy, mas a Nina está doente. Marque a Belinha e o Billy e clique em **Confirmar**. A Nina continua no cartão; depois, clique em **Cancelar** para ela, com o motivo "Pet doente".
 
 O agendamento nunca é apagado. O cancelamento fica no histórico do cliente, com o seu nome e o motivo.
 

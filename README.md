@@ -206,6 +206,7 @@ O caminho inteiro numa tabela, na ordem em que aconteceu. A explicação de cada
 | Agendamento | 33 | Remarcação: os pets marcados do tutor ganham dia, tosador e horário novos, tudo ou nada |
 | Cadastros | 34 | Editar cliente, pet e funcionário; senha nova; troca de líder numa transação |
 | Entrega | 35 | Executável: um `PetVille.exe` que roda sem o Python, com o `.env` e o log ao lado dele |
+| Agendamento | 36 | Correção: marcar cada pet no cartão "A confirmar hoje" (no Windows também) |
 
 ---
 
@@ -591,6 +592,28 @@ Por trás:
 - **A lista de arquivos num lugar só** (`recursos.py`) evita o erro mais comum do PyInstaller: o executável abrir sem o estilo ou sem os ícones porque um `--add-data` ficou de fora. Um teste confere que tudo o que o programa lê está na lista.
 - **O `--verificar`** pega esse tipo de problema na hora de gerar, e não no computador da recepção.
 - **Testado:** pasta do `.env` e do log no executável, todos os arquivos internos na lista, as opções do PyInstaller, o `.env` criado sem o `.env.example` e o `--verificar` (197 testes). O executável foi gerado e aberto no Linux (69 MB): achou todos os arquivos, criou o `petville.log` ao lado dele e ficou na tela de login esperando.
+
+---
+
+## Parte 11 — Ajustes depois da entrega
+
+### Etapa 36 — Correção: marcar cada pet no cartão "A confirmar hoje"
+
+**O problema (relatado no uso, no Windows):** num tutor com dois ou mais pets, não dava para marcar a caixa de cada pet, e **Confirmar** e **Cancelar** continuavam agindo em todos. A agenda central funcionava normalmente. No Linux, com o mouse de verdade nos testes, as caixas mudavam; a diferença estava no Windows e no jeito de usar:
+- O programa não escolhia o estilo base do Qt. No Windows 11, o Qt usa o estilo nativo, que nem sempre redesenha a caixa de marcar estilizada pelo `.qss` depois do clique: a caixa muda, mas parece que não mudou.
+- As caixas começavam **todas marcadas**. Quem clica para "selecionar" um pet, na verdade, desmarca. E quem não consegue ver a caixa mudar aperta Confirmar com todas marcadas: confirma tudo.
+- Só a caixa de 18 px recebia o clique; clicar no nome do pet não fazia nada.
+
+**O que foi feito:**
+- `tema.aplicar` usa o estilo **Fusion** em todo sistema: ele obedece ao `.qss` por inteiro, e o Windows fica igual aos prints e aos testes.
+- Cada pet virou uma **linha de marcar** (`LinhaPet`): a linha inteira recebe o clique, e a linha marcada fica **amarela**, então o estado não depende só do desenho da caixa.
+- As linhas **começam desmarcadas**. O cartão mostra "2 de 3 pets marcados" e tem **Marcar todos** (que vira "Desmarcar todos").
+- Sem nenhum pet marcado, os botões ficam **cinza** (antes, desligados, pareciam iguais aos ligados).
+
+**Por quê:**
+- **Nada é confirmado sem querer:** começar desmarcado faz a atendente escolher os pets da ligação. Para confirmar todos, continua fácil: "Marcar todos" e "Confirmar".
+- **Três sinais do que está marcado** (caixa, linha amarela e contagem), para funcionar mesmo se um deles não aparecer bem em algum computador.
+- **Testado:** o cartão começa sem nenhum marcado, clicar no texto e na caixa com o mouse marca (e a caixa não marca duas vezes), "Marcar todos", os botões desligados, o estilo Fusion, e na agenda confirmar Belinha e Billy deixa a Nina a confirmar (200 testes).
 
 ---
 

@@ -37,3 +37,11 @@ def test_contraste_dos_status(status):
 
 def test_borda_do_campo_aparece_no_branco():
     assert tema.contraste(tema.TOKENS["borda_campo"], tema.TOKENS["branco"]) >= 3
+
+
+def test_mesmo_estilo_base_no_windows_e_no_linux(qapp, monkeypatch):
+    """O Fusion obedece ao .qss por inteiro: a caixa de marcar se redesenha igual em todo sistema."""
+    estilos = []
+    monkeypatch.setattr(qapp, "setStyle", estilos.append)
+    tema.aplicar(qapp)
+    assert estilos == ["Fusion"]

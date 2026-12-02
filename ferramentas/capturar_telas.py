@@ -33,6 +33,7 @@ from petville.ui.dialogo_funcionario import DialogoFuncionario  # noqa: E402
 from petville.ui.dialogo_remarcacao import DialogoRemarcacao  # noqa: E402
 from petville.ui.janela_principal import JanelaPrincipal  # noqa: E402
 from petville.ui.login import DialogoLogin  # noqa: E402
+from petville.ui.pagina_agenda import CartaoConfirmacao  # noqa: E402
 
 SAIDA = RAIZ / "docs" / "imagens" / "telas"
 LARGURA, ALTURA = 1366, 696  # área útil de uma janela maximizada num monitor 1366x768
@@ -126,6 +127,10 @@ def main():
     lider = servicos._sem_senha(db.consultar_um(conn, "SELECT * FROM funcionario WHERE email = %s", (EMAIL_LIDER,)))
     janela = JanelaPrincipal(conn, lider)
     janela.resize(LARGURA, ALTURA)
+    # no cartão do Leonardo, a atendente marcou Belinha e Billy (a Nina fica de fora)
+    cartao = next(c for c in janela.findChildren(CartaoConfirmacao) if c.itens[0]["tutor"] == "Leonardo Vieira")
+    for linha, item in zip(cartao.linhas, cartao.itens, strict=True):
+        linha.caixa.setChecked(item["pet"] in ("Belinha", "Billy"))
     agenda = com_barra_de_titulo(capturar(janela, app), "PetVille — Agenda")
     agenda.save(str(SAIDA / "02-agenda.png"))
 
