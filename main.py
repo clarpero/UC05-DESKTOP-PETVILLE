@@ -3,7 +3,7 @@
 import logging
 import sys
 
-from PySide6.QtCore import QLibraryInfo, QLocale, Qt, QTranslator
+from PySide6.QtCore import QLibraryInfo, QLocale, Qt, QtMsgType, QTranslator, qInstallMessageHandler
 from PySide6.QtGui import QIcon, QPixmap
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
 
@@ -26,6 +26,16 @@ def configurar_log():
     """
     logging.basicConfig(filename=str(config.ARQUIVO_LOG), level=logging.INFO, encoding="utf-8",
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    qInstallMessageHandler(registrar_aviso_do_qt)
+
+
+def registrar_aviso_do_qt(tipo, _contexto, texto):
+    """Os avisos do próprio Qt (por exemplo, "Could not parse application stylesheet") vão para o log.
+
+    No executável não existe terminal: sem isso, esses avisos se perdiam.
+    """
+    if tipo != QtMsgType.QtDebugMsg:
+        logging.getLogger("qt").warning(texto)
 
 
 def _situacao_do_banco():
@@ -68,6 +78,7 @@ def verificar():
     conferir(bool(fontes) and -1 not in fontes, f"Fontes carregadas pelo Qt: {len(fontes)}")
     conferir(not icone("marcado").pixmap(16, 16).isNull(), "Ícones .svg (plugin do Qt)")
     conferir(not QPixmap(str(ARQUIVO_LOGO)).isNull(), "Logo aberto pelo Qt (PNG)")
+    conferir(tema.estilo_entendido(app), "Estilo das telas entendido pelo Qt (.qss)")
     conferir(traduzir(app), "Botões do Qt em português (Sim, Não, Cancelar)", obrigatorio=False)
     linhas.append("MySQL: " + _situacao_do_banco())
     for linha in linhas:

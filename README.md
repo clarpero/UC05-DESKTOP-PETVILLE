@@ -207,6 +207,7 @@ O caminho inteiro numa tabela, na ordem em que aconteceu. A explicação de cada
 | Cadastros | 34 | Editar cliente, pet e funcionário; senha nova; troca de líder numa transação |
 | Entrega | 35 | Executável: um `PetVille.exe` que roda sem o Python, com o `.env` e o log ao lado dele |
 | Agendamento | 36 | Correção: marcar cada pet no cartão "A confirmar hoje" (no Windows também) |
+| Telas | 37 | Correção: o estilo deixava de valer quando a pasta do projeto tem espaço ou acento |
 
 ---
 
@@ -600,7 +601,7 @@ Por trás:
 ### Etapa 36 — Correção: marcar cada pet no cartão "A confirmar hoje"
 
 **O problema (relatado no uso, no Windows):** num tutor com dois ou mais pets, não dava para marcar a caixa de cada pet, e **Confirmar** e **Cancelar** continuavam agindo em todos. A agenda central funcionava normalmente. No Linux, com o mouse de verdade nos testes, as caixas mudavam; a diferença estava no Windows e no jeito de usar:
-- O programa não escolhia o estilo base do Qt. No Windows 11, o Qt usa o estilo nativo, que nem sempre redesenha a caixa de marcar estilizada pelo `.qss` depois do clique: a caixa muda, mas parece que não mudou.
+- A primeira suspeita foi o estilo nativo do Windows 11 (o programa não escolhia o estilo base do Qt). O vídeo do problema mostrou a causa de verdade, corrigida na **Etapa 37**: o estilo inteiro deixava de valer quando a pasta do projeto tem espaço ou acento.
 - As caixas começavam **todas marcadas**. Quem clica para "selecionar" um pet, na verdade, desmarca. E quem não consegue ver a caixa mudar aperta Confirmar com todas marcadas: confirma tudo.
 - Só a caixa de 18 px recebia o clique; clicar no nome do pet não fazia nada.
 
@@ -614,6 +615,24 @@ Por trás:
 - **Nada é confirmado sem querer:** começar desmarcado faz a atendente escolher os pets da ligação. Para confirmar todos, continua fácil: "Marcar todos" e "Confirmar".
 - **Três sinais do que está marcado** (caixa, linha amarela e contagem), para funcionar mesmo se um deles não aparecer bem em algum computador.
 - **Testado:** o cartão começa sem nenhum marcado, clicar no texto e na caixa com o mouse marca (e a caixa não marca duas vezes), "Marcar todos", os botões desligados, o estilo Fusion, e na agenda confirmar Belinha e Billy deixa a Nina a confirmar (200 testes).
+
+---
+
+### Etapa 37 — Correção: estilo quebrado com espaço ou acento na pasta
+
+**O problema:** o vídeo do cartão "A confirmar hoje" no Windows mostrou mais do que a caixa de marcar: os cartões estavam cinza, sem borda; o "2 pets" sem a etiqueta amarela; os blocos da agenda sem cor; o menu do bloco sem estilo. E as caixas apareciam vazias, embora começassem **marcadas**. Por isso a atendente desmarcava sem ver: ao clicar no pet de baixo para cancelar, ele era desmarcado, e o Cancelar cancelava o de cima.
+
+A causa: o "visto" da caixa marcada (Etapa 31) entrou no `estilo.qss` como `url(caminho/marcado.svg)`, **sem aspas**, com o caminho da pasta do projeto. Numa pasta com espaço ou acento (por exemplo, `C:/Users/.../Área de Trabalho/...`), o Qt não entende a linha, avisa "Could not parse application stylesheet" num lugar que ninguém vê e **ignora tudo o que vem depois** no arquivo: a própria caixa marcada, os cartões, as etiquetas, os blocos e o menu. Os testes não pegavam porque a pasta do projeto aqui não tem espaço. Reproduzido copiando o projeto para `/tmp/Área de Trabalho/UC05 PetVille (Senac) D'Ávila`: o cartão ficou igual ao do vídeo.
+
+**O que foi feito:**
+- O caminho vai **entre aspas** no `.qss` (`url("...")`), e `tema.caminho_no_qss` protege aspas e barras dentro dele.
+- `tema.estilo_entendido(app)` aplica o estilo e confere se o Qt entendeu tudo. O **`PetVille --verificar`** passou a mostrar essa linha: com o erro antigo, ela aparece como `[FALTA]`.
+- Os **avisos do próprio Qt** vão para o `petville.log`. No executável não existe terminal, e esse aviso se perdia.
+
+**Por quê:**
+- Na recepção, o projeto (ou o `PetVille.exe`, que abre os arquivos na pasta temporária do usuário do Windows) pode estar em qualquer pasta, com qualquer nome. O programa tem de funcionar do mesmo jeito.
+- Um erro de estilo não derruba o programa, só deixa as telas erradas. Por isso ele precisa ser **visto**: no `--verificar` e no log.
+- **Testado:** o estilo com uma pasta com espaço, acento, parênteses e apóstrofo (o cartão sai branco, como no `.qss`), um estilo quebrado de propósito é percebido, e o caso relatado: clicar no pet de baixo com o mouse e Cancelar cancela só ele (203 testes). O teste do estilo falha com o `.qss` antigo.
 
 ---
 

@@ -134,3 +134,17 @@ def test_confirmar_dois_pets_e_cancelar_o_terceiro(pagina, conn, monkeypatch):
     assert "Nina" in perguntas[0] and "Belinha" not in perguntas[0]
     assert _status_do_leonardo(conn) == {"Belinha": "confirmado", "Billy": "confirmado", "Nina": "cancelado"}
     assert _cartao(pagina, "Leonardo Vieira") is None
+
+
+@pytest.mark.integracao
+def test_clicar_no_pet_de_baixo_e_cancelar_cancela_so_ele(pagina, conn, monkeypatch):
+    """O caso relatado: clicar no último pet do cartão e Cancelar cancelava o de cima."""
+    monkeypatch.setattr(QInputDialog, "getText", lambda *_args: ("Pedido do tutor", True))
+    pagina.resize(1366, 700)
+    pagina.show()
+    cartao = _cartao(pagina, "Leonardo Vieira")
+    de_baixo = cartao.linhas[-1]
+    QTest.mouseClick(de_baixo, Qt.MouseButton.LeftButton, pos=QPoint(de_baixo.width() - 20, de_baixo.height() // 2))
+    assert [item["pet"] for item in cartao.marcados()] == ["Nina"]
+    cartao.botoes["cancelar"].click()
+    assert _status_do_leonardo(conn) == {"Belinha": "agendado", "Billy": "agendado", "Nina": "cancelado"}

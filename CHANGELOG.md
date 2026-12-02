@@ -1,11 +1,24 @@
 # Changelog
 
+## [1.7.2] - 2026-12-02
+
+### Corrigido
+- O estilo das telas deixava de valer quando a pasta do projeto tem espaço ou acento (por exemplo,
+  "Área de Trabalho"): o caminho do "visto" ia sem aspas no `estilo.qss`, e o Qt ignorava tudo o que
+  vinha depois. Era a causa das caixas que pareciam desmarcadas, dos cartões cinza, das etiquetas e
+  dos blocos sem cor e do menu sem estilo. O caminho agora vai entre aspas (`tema.caminho_no_qss`).
+
+### Adicionado
+- `PetVille --verificar` confere se o Qt entendeu o estilo inteiro (`tema.estilo_entendido`).
+- Os avisos do próprio Qt vão para o `petville.log`.
+- Testes do estilo com espaço, acento, parênteses e apóstrofo na pasta, e do caso relatado (clicar
+  no pet de baixo e Cancelar cancela só ele): 203 no total.
 ## [1.7.1] - 2026-12-02
 
 ### Corrigido
 - Cartão "A confirmar hoje" (relatado no Windows): não dava para marcar cada pet, e Confirmar e
-  Cancelar agiam em todos. O programa passa a usar o estilo base **Fusion** em todo sistema (o
-  estilo nativo do Windows 11 nem sempre redesenha a caixa de marcar estilizada pelo `.qss`).
+  Cancelar agiam em todos. O programa passa a usar o estilo base **Fusion** em todo sistema. (A
+  causa principal foi achada depois, na 1.7.2.)
 - A linha inteira do pet marca e desmarca (não só a caixa), e a linha marcada fica amarela.
 - Botões desligados ficam cinza, em vez de parecerem iguais aos ligados.
 

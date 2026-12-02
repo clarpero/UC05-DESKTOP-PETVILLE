@@ -3,6 +3,7 @@
 import re
 
 import pytest
+from PySide6.QtWidgets import QFrame
 
 from petville.ui import PASTA_ICONES, tema
 
@@ -45,3 +46,33 @@ def test_mesmo_estilo_base_no_windows_e_no_linux(qapp, monkeypatch):
     monkeypatch.setattr(qapp, "setStyle", estilos.append)
     tema.aplicar(qapp)
     assert estilos == ["Fusion"]
+
+
+def test_estilo_funciona_com_espaco_e_acento_na_pasta(qapp, monkeypatch, tmp_path):
+    """Pasta como C:/Users/Ana/Área de Trabalho: o Qt precisa entender o estilo inteiro.
+
+    Com o caminho do "visto" sem aspas, o Qt avisava "Could not parse application stylesheet"
+    e ignorava o resto do .qss: cartões cinza e caixas marcadas que pareciam desmarcadas.
+    """
+    pasta = tmp_path / "Área de Trabalho" / "UC05 PetVille (Senac) D'Ávila" / "icones"
+    monkeypatch.setattr(tema, "PASTA_ICONES", pasta)
+    original = qapp.styleSheet()
+    try:
+        assert tema.estilo_entendido(qapp)
+        cartao = QFrame()  # o estilo do cartão vem DEPOIS do "visto" no .qss
+        cartao.setProperty("cartao_confirmacao", True)
+        cartao.resize(40, 40)
+        cor = cartao.grab().toImage().pixelColor(20, 20).name()
+    finally:
+        qapp.setStyleSheet(original)
+    assert cor.lower() == tema.TOKENS["superficie"].lower()
+
+
+def test_estilo_quebrado_e_percebido(qapp, monkeypatch):
+    """O `--verificar` precisa perceber quando o Qt ignora o estilo."""
+    monkeypatch.setattr(tema, "folha_de_estilo", lambda: "QFrame { image: url(C:/pasta com espaço/x.svg); }")
+    original = qapp.styleSheet()
+    try:
+        assert not tema.estilo_entendido(qapp)
+    finally:
+        qapp.setStyleSheet(original)

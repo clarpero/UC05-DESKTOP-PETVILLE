@@ -105,7 +105,9 @@ O `ferramentas/gerar_executavel.py` empacota o programa com o PyInstaller (ADR 0
 - **Arquivos internos** (scripts `.sql`, estilo, ícones, fontes e logo) são achados pelo caminho do próprio módulo (`Path(__file__)`). O executável leva cada um para o mesmo caminho relativo, a partir da lista de `petville/recursos.py`.
 - **Arquivos do computador** (`.env` e `petville.log`) ficam em `config.RAIZ`: a pasta do projeto, ou a pasta do `.exe` quando `sys.frozen` existe.
 
-`PetVille --verificar` confere as duas coisas sem abrir janelas.
+`PetVille --verificar` confere as duas coisas sem abrir janelas, e também se o Qt entendeu o `.qss` inteiro.
+
+**Caminhos dentro do `.qss`:** o "visto" da caixa marcada usa o caminho da pasta do programa, que pode ter espaço ou acento (no executável, é a pasta temporária do usuário do Windows). O caminho vai sempre entre aspas (`url("...")`); sem elas, o Qt ignora o resto do estilo sem dar erro.
 
 ## 8.7 Limites conhecidos
 

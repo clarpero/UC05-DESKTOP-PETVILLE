@@ -215,7 +215,9 @@ QCheckBox::indicator {
 QCheckBox::indicator:checked {
     background-color: $marrom_700;
     border-color: $marrom_700;
-    image: url($pasta_icones/marcado.svg);  /* o "visto" branco: marcado não depende só da cor */
+    /* o "visto" branco: marcado não depende só da cor. O caminho vai ENTRE ASPAS: sem elas, uma pasta
+       com espaço ou acento (C:/Users/.../Área de Trabalho) quebra a leitura do resto do estilo */
+    image: url("$pasta_icones/marcado.svg");
 }
 QCheckBox:disabled { color: $texto_suave; }
 QCheckBox::indicator:disabled { background-color: $grade; border-color: $borda; }

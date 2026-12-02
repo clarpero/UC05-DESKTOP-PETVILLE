@@ -26,7 +26,7 @@ O que é cada arquivo do projeto, em poucas palavras. Para saber **como** o proj
 
 | Arquivo | O que é |
 |---|---|
-| `main.py` | **Ponto de entrada:** é o arquivo que abre o programa. Liga o log de erros, a tradução dos botões do Qt e o tema; na primeira vez, pede a senha do MySQL e cria o banco; depois abre a tela de login e a janela principal. Com `--verificar`, só confere se acha os próprios arquivos e o MySQL, e sai (usado para testar o executável) |
+| `main.py` | **Ponto de entrada:** é o arquivo que abre o programa. Liga o log de erros, a tradução dos botões do Qt e o tema; na primeira vez, pede a senha do MySQL e cria o banco; depois abre a tela de login e a janela principal. Com `--verificar`, só confere se acha os próprios arquivos, se o Qt entende o estilo e se o MySQL responde, e sai (usado para testar o executável). Os avisos do Qt vão para o `petville.log` |
 | `README.md` | A "capa" do projeto no GitHub: como rodar e o roteiro de construção, etapa por etapa |
 | `ARQUIVOS.md` | Este guia: o que é cada arquivo |
 | `MANUAL.md` | Manual para quem usa o programa no balcão da recepção, sem detalhes de programação |
@@ -86,7 +86,7 @@ Eles **não são o banco**: o banco fica no MySQL do computador e nunca vai para
 | Arquivo | O que é |
 |---|---|
 | `__init__.py` | Marca a pasta como pacote e guarda os caminhos do estilo, dos ícones, das fontes e do logo |
-| `tema.py` | **Cores do programa** (as mesmas do protótipo do Figma) e as cores de cada status. Também carrega as fontes e aplica o estilo |
+| `tema.py` | **Cores do programa** (as mesmas do protótipo do Figma) e as cores de cada status. Também carrega as fontes, aplica o estilo e confere se o Qt entendeu o estilo inteiro |
 | `estilo.qss` | **Visual das telas:** botões, campos, abas, tabelas, etiquetas, menus e blocos da agenda. Usa marcadores como `$marrom_700`, que o `tema.py` troca pelas cores |
 | `componentes.py` | **Peças reaproveitadas** em várias telas: campo com rótulo, campo de senha com o olho, botões de escolha (Cão/Gato), o dia com as setas (`SeletorDia`), etiquetas, avatar, a linha da lista de clientes e a janela de formulário padrão |
 | `dialogo_conexao.py` | **Janela "Conexão com o MySQL"**, que aparece na primeira vez (ou se a senha guardada parar de funcionar). Só grava a senha quando o MySQL aceita |
@@ -132,7 +132,7 @@ Rodam com o `pytest` (aba Testes do VS Code). Cada arquivo testa uma parte do pr
 | `test_formatacao.py` | Telefone, CPF mascarado, iniciais, horas e idade |
 | `test_seguranca.py` | Senhas: o resumo confere com a senha certa e nunca guarda a senha |
 | `test_servicos.py` | Regras sem banco: horários livres na agenda e para agendar (de 30 em 30 min, sem cruzar outro atendimento), agrupar por tutor, texto do histórico, quem pode ser desativado e quais ações cada bloco da agenda mostra |
-| `test_tema.py` | O estilo não tem marcador sobrando, os ícones existem (inclusive o "visto"), o contraste das cores é suficiente para leitura e o estilo base é o Fusion em todo sistema |
+| `test_tema.py` | O estilo não tem marcador sobrando, os ícones existem (inclusive o "visto"), o contraste das cores é suficiente para leitura, o estilo base é o Fusion em todo sistema e o estilo funciona com espaço e acento na pasta do projeto |
 | `test_config.py` | Leitura do `.env` e dos scripts `.sql` |
 | `test_ferramentas.py` | A ferramenta de recriar o banco: pede a senha de novo quando erra, desiste depois de 3 tentativas, não apaga nada se você cancelar e cria o banco completo |
 | `test_executavel.py` | **Executável:** o `.env` e o log ficam ao lado do `.exe`, tudo o que o programa lê está na lista do PyInstaller, as opções do PyInstaller, o `.env` criado sem o `.env.example` e o `--verificar` |
@@ -140,7 +140,7 @@ Rodam com o `pytest` (aba Testes do VS Code). Cada arquivo testa uma parte do pr
 | `test_primeira_vez.py` | A janela de conexão (senha errada não fecha nem grava; MySQL desligado avisa) e o programa criando o banco sozinho |
 | `test_integracao.py` | **Regras no banco de verdade:** login, confirmar e cancelar com histórico, busca, cadastro de cliente, CPF repetido, líder único, desativar funcionário (tosador com agendamentos em aberto não sai) e o **agendamento** (horário livre aceito, choque do tosador e do pet recusado, cancelamento liberando a vaga, campos inválidos), e falta, concluído e cancelamento no horário certo |
 | `test_tela_agenda.py` | O menu do bloco da agenda: ações antes e depois do horário, falta (com a pergunta antes), concluir, cancelar um confirmado e remarcar (a agenda vai para o dia novo) |
-| `test_tela_confirmacao.py` | O cartão "A confirmar hoje": começa sem pets marcados, clique na linha e na caixa (com o mouse de verdade), "Marcar todos", envia só os pets marcados, desliga os botões sem nenhum marcado, e na agenda confirma dois pets e cancela o terceiro sem mexer nos outros |
+| `test_tela_confirmacao.py` | O cartão "A confirmar hoje": começa sem pets marcados, clique na linha e na caixa (com o mouse de verdade), "Marcar todos", envia só os pets marcados, desliga os botões sem nenhum marcado, e na agenda confirma dois pets e cancela o terceiro sem mexer nos outros; clicar no pet de baixo e Cancelar cancela só ele |
 | `test_tela_agendamento.py` | A janela "Novo agendamento": encaixe já com o tosador e o horário, agendamento completo pela janela, aviso sem cliente e sem horário livre |
 | `test_edicoes.py` | **Edições e troca de líder:** cliente (CPF de outro, telefone inválido), pet (tutor mantido), senha mantida e redefinida, e-mail repetido, só o líder edita, passar a liderança (e um erro no meio que desfaz tudo), quem não pode ser líder, e as janelas já preenchidas |
 | `test_remarcacao.py` | **Remarcação** no banco e na janela: os três pets de um tutor para amanhã (antigo como remarcado, novo apontando para ele), horário antigo livre, troca de tosadores, horários novos que se cruzam, choque com outro atendimento sem mudar nenhum, horário que já começou ou já passou, e a janela tirando o horário escolhido para o outro pet |

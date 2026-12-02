@@ -7,7 +7,9 @@ $marrom_700, e este módulo troca cada marcador pelo valor do token.
 
 from string import Template
 
+from PySide6.QtCore import qInstallMessageHandler
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QPalette
+from PySide6.QtWidgets import QFrame
 
 from petville.ui import ARQUIVO_ESTILO, PASTA_FONTES, PASTA_ICONES
 
@@ -41,10 +43,21 @@ STATUS = {
 }
 
 
+def caminho_no_qss(pasta):
+    """Caminho para usar dentro de url("...") no .qss: barras normais e aspas protegidas.
+
+    O .qss coloca o caminho entre aspas, porque a pasta do projeto pode ter espaço ou acento
+    (por exemplo, C:/Users/Ana/Área de Trabalho). Sem as aspas, o Qt não entende a linha e
+    ignora o resto do estilo: cartões sem cor, caixa de marcar que parece desmarcada e menu
+    sem estilo.
+    """
+    return pasta.as_posix().replace("\\", "\\\\").replace('"', '\\"')
+
+
 def valores():
     """Todos os marcadores que o estilo.qss pode usar."""
     tudo = dict(TOKENS)
-    tudo["pasta_icones"] = PASTA_ICONES.as_posix()  # para as imagens do QSS (o "visto" da caixa de marcar)
+    tudo["pasta_icones"] = caminho_no_qss(PASTA_ICONES)  # para as imagens do QSS (o "visto" da caixa de marcar)
     for status, cores in STATUS.items():
         for parte, cor in cores.items():
             tudo[f"{status}_{parte}"] = cor
@@ -55,15 +68,32 @@ def folha_de_estilo():
     return Template(ARQUIVO_ESTILO.read_text(encoding="utf-8")).substitute(valores())
 
 
+def estilo_entendido(app):
+    """Aplica o .qss e confere se o Qt entendeu tudo (usado pelo `PetVille --verificar`).
+
+    Quando o Qt não entende uma linha, ele só avisa "Could not parse application stylesheet"
+    e ignora o resto do estilo, sem dar erro. Aqui o aviso é capturado.
+    """
+    avisos = []
+    anterior = qInstallMessageHandler(lambda _tipo, _contexto, texto: avisos.append(texto))
+    try:
+        app.setStyleSheet(folha_de_estilo())
+        teste = QFrame()
+        teste.setProperty("cartao_confirmacao", True)
+        teste.ensurePolished()  # o Qt só lê o .qss quando estiliza o primeiro widget
+    finally:
+        qInstallMessageHandler(anterior)
+    return not any("parse" in aviso.lower() for aviso in avisos)
+
+
 def carregar_fontes():
     """Nunito vem junto com o programa: o computador da recepção não precisa ter a fonte."""
     return [QFontDatabase.addApplicationFont(str(arquivo)) for arquivo in sorted(PASTA_FONTES.glob("*.ttf"))]
 
 
 def aplicar(app):
-    # O mesmo estilo base no Windows e no Linux. O estilo nativo do Windows 11 nem sempre
-    # redesenha a caixa de marcar estilizada pelo .qss depois do clique; o Fusion obedece
-    # ao .qss por inteiro, e as telas ficam iguais aos prints e aos testes.
+    # O mesmo estilo base no Windows e no Linux: o Fusion obedece ao .qss por inteiro, e as
+    # telas ficam iguais aos prints e aos testes.
     app.setStyle("Fusion")
     carregar_fontes()
     fonte = QFont("Nunito")
